@@ -1,9 +1,3 @@
-databases:
-  - name: editgo-db
-    databaseName: editgo
-    user: editgo
-    plan: free
-
 services:
   - type: web
     name: editgo-backend
@@ -14,9 +8,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: editgo-db
-          property: connectionString
+        sync: false
       - key: JPA_DDL_AUTO
         value: update
       - key: JPA_SHOW_SQL

@@ -93,7 +93,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         setState(() {
           _order = Map<String, dynamic>.from(jsonDecode(res.body));

@@ -197,7 +197,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final fresh = Map<String, dynamic>.from(jsonDecode(res.body));
         String liveSt = _liveStreamStatus;
@@ -206,7 +206,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         try {
           final roomRes = await http
               .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room'))
-              .timeout(const Duration(seconds: 4));
+              .timeout(const Duration(seconds: 30));
           if (roomRes.statusCode == 200) {
             final roomData = jsonDecode(roomRes.body);
             liveSt = (roomData['liveStreamStatus'] ?? 'IDLE').toString();
@@ -494,7 +494,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     try {
       final res = await http
           .post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/cancel'))
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 30));
       if (!mounted) return;
       if (res.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -535,7 +535,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               'mode': mode,
             }),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 30));
 
       if (!mounted) return;
       if (res.statusCode == 200) {

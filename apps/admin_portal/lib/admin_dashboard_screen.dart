@@ -76,13 +76,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
     try {
       final responses = await Future.wait([
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/overview'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/editors'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/users'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/payouts'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/promos'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/services'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/overview'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/editors'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/users'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/payouts'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/promos'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/services'), headers: _authHeaders).timeout(const Duration(seconds: 30)),
       ]);
 
       if (responses[0].statusCode == 401 || responses[0].statusCode == 403) {

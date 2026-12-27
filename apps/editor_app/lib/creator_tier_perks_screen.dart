@@ -41,10 +41,10 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
       final enc = Uri.encodeComponent(widget.editorName);
       final profileRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       final ordersRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
 
       if (mounted) {
         setState(() {

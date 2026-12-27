@@ -277,7 +277,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'isOnDuty': false}),
           )
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 30));
     } catch (_) {}
   }
 
@@ -286,7 +286,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     try {
       await http
           .put(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/heartbeat'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 30));
     } catch (_) {}
   }
 
@@ -412,21 +412,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       final encodedName = Uri.encodeComponent(widget.editorName);
       final editorRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$encodedName'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       final allRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       final profileRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$encodedName'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       final payoutsRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encodedName'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       Map<String, dynamic>? editorWalletData;
       try {
         final wRes = await http
             .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encodedName'))
-            .timeout(const Duration(seconds: 5));
+            .timeout(const Duration(seconds: 30));
         if (wRes.statusCode == 200) {
           editorWalletData = Map<String, dynamic>.from(jsonDecode(wRes.body));
         }
@@ -458,7 +458,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           try {
             final rRes = await http
                 .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNo/sync-room'))
-                .timeout(const Duration(seconds: 3));
+                .timeout(const Duration(seconds: 30));
             if (rRes.statusCode == 200) {
               roomMap[ordNo] = Map<String, dynamic>.from(jsonDecode(rRes.body));
             }

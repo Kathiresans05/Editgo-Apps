@@ -64,7 +64,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors'))
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         if (mounted) {
@@ -106,7 +106,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/${Uri.encodeComponent(editorName)}'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         return data.map((e) => Map<String, dynamic>.from(e)).toList();

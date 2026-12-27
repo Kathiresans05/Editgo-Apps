@@ -75,7 +75,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (!mounted) return;
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);

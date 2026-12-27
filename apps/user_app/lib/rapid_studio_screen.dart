@@ -92,7 +92,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         if (mounted) {
@@ -108,7 +108,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/services'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final List<dynamic> list = jsonDecode(res.body);
         for (final raw in list) {
@@ -1776,7 +1776,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       if (email.isEmpty) return;
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/user/${Uri.encodeComponent(email)}'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final data = jsonDecode(res.body);
         setState(() {

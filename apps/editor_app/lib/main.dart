@@ -60,7 +60,7 @@ class _EditorAuthGateState extends State<EditorAuthGate> {
       final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 6));
+      ).timeout(const Duration(seconds: 65));
 
       if (!mounted) return;
       if (res.statusCode == 200) {

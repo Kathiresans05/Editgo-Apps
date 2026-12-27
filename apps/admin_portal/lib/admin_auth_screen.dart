@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -45,7 +46,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
               'password': _passwordCtrl.text,
             }),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 65));
 
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['token'] != null) {
@@ -86,11 +87,18 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
           });
         }
       }
+    } on TimeoutException {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          _errorText = 'Server took too long to wake up. Please tap Sign In again.';
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorText = 'Cannot reach backend server (http://localhost:8080).';
+          _errorText = 'Cannot reach backend server (${ApiConfig.baseUrl}). Check internet & retry.';
         });
       }
     }

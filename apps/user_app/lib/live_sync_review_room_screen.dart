@@ -248,7 +248,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> data = jsonDecode(res.body);
         final prevLen = _chatMessages.length;

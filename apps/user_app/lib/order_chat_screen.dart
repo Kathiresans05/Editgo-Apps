@@ -111,7 +111,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}'))
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final ord = Map<String, dynamic>.from(jsonDecode(res.body));
         Navigator.push(
@@ -132,7 +132,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     try {
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         final parsed = data.map((e) => Map<String, dynamic>.from(e)).toList();

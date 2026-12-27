@@ -65,7 +65,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         final meRes = await AuthHttp.get(
           Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
-        ).timeout(const Duration(seconds: 6));
+        ).timeout(const Duration(seconds: 30));
 
         if (meRes.statusCode == 200) {
           final me = jsonDecode(meRes.body);
@@ -88,7 +88,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (email.isNotEmpty) {
         final ordersRes = await http
             .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(email)}'))
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 30));
         if (ordersRes.statusCode == 200) {
           final List<dynamic> list = jsonDecode(ordersRes.body);
           total = list.length;
@@ -112,8 +112,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       List<Map<String, dynamic>> livePromos = _promos;
       try {
         final extra = await Future.wait([
-          AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 5)),
-          AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 5)),
+          AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 30)),
+          AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 30)),
         ]);
         if (extra[0].statusCode == 200) {
           final eds = jsonDecode(extra[0].body) as List;
@@ -132,7 +132,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         try {
           final wRes = await http
               .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/user/${Uri.encodeComponent(email)}'))
-              .timeout(const Duration(seconds: 6));
+              .timeout(const Duration(seconds: 30));
           if (wRes.statusCode == 200) {
             final wData = jsonDecode(wRes.body);
             walletBal = (wData['balance'] is num) ? (wData['balance'] as num).toDouble() : walletBal;

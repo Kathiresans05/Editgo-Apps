@@ -72,8 +72,8 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
     try {
       final encoded = Uri.encodeComponent(widget.editorName);
       final responses = await Future.wait([
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encoded')).timeout(const Duration(seconds: 6)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encoded')).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encoded')).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encoded')).timeout(const Duration(seconds: 30)),
       ]);
       final res = responses[0];
       final wRes = responses[1];

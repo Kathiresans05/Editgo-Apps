@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -73,7 +74,7 @@ class _EditorAuthScreenState extends State<EditorAuthScreen> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(payload),
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 65));
 
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['token'] != null) {
@@ -113,11 +114,18 @@ class _EditorAuthScreenState extends State<EditorAuthScreen> {
           });
         }
       }
+    } on TimeoutException {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          _errorText = 'Server took too long to wake up. Please tap Sign In again.';
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorText = 'Cannot reach backend server (${ApiConfig.baseUrl}).';
+          _errorText = 'Cannot reach backend server (${ApiConfig.baseUrl}). Check internet & retry.';
         });
       }
     }

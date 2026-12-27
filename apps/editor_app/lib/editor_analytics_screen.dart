@@ -43,10 +43,10 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
       final enc = Uri.encodeComponent(widget.editorName);
       final ordersRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
       final profileRes = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
 
       if (ordersRes.statusCode == 200) {
         final List<dynamic> rawOrders = jsonDecode(ordersRes.body);

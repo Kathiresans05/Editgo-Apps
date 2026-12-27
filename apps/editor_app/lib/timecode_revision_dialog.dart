@@ -103,9 +103,9 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
 
     try {
       final results = await Future.wait([
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum')).timeout(const Duration(seconds: 5)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 5)),
-        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 5)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum')).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 30)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 30)),
       ]);
 
       if (results[0].statusCode == 200) {

@@ -71,7 +71,7 @@ class _AuthCheckScreenState extends State<AuthCheckScreen> {
       final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 6));
+      ).timeout(const Duration(seconds: 65));
 
       if (!mounted) return;
       if (res.statusCode == 200) {
@@ -218,7 +218,7 @@ class _HomePageState extends State<HomePage> {
         final meRes = await AuthHttp.get(
           Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
-        ).timeout(const Duration(seconds: 5));
+        ).timeout(const Duration(seconds: 30));
         if (meRes.statusCode == 200) {
           final me = jsonDecode(meRes.body);
           _userName = (me['name'] ?? _userName).toString();
@@ -243,7 +243,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchServices() async {
     try {
-      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/services')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/services')).timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> data = json.decode(res.body);
         setState(() {
@@ -255,8 +255,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchProducts() async {
     try {
-      final dealsRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/deals')).timeout(const Duration(seconds: 6));
-      final trendingRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/trending')).timeout(const Duration(seconds: 6));
+      final dealsRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/deals')).timeout(const Duration(seconds: 30));
+      final trendingRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/trending')).timeout(const Duration(seconds: 30));
       if (dealsRes.statusCode == 200 && trendingRes.statusCode == 200 && mounted) {
         setState(() {
           _deals = json.decode(dealsRes.body);
@@ -270,7 +270,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchEditors() async {
     try {
-      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> list = json.decode(res.body);
         list.sort((a, b) {
@@ -294,7 +294,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchPromos() async {
     try {
-      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         setState(() => _promos = json.decode(res.body));
       }
@@ -306,7 +306,7 @@ class _HomePageState extends State<HomePage> {
       if (_userEmail.isNotEmpty) {
         final myRes = await http
             .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(_userEmail)}'))
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 30));
         if (myRes.statusCode == 200 && mounted) {
           final List<dynamic> mine = json.decode(myRes.body);
           Map<String, dynamic>? activeRoom;
@@ -317,7 +317,7 @@ class _HomePageState extends State<HomePage> {
               try {
                 final rRes = await http
                     .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum/sync-room'))
-                    .timeout(const Duration(seconds: 3));
+                    .timeout(const Duration(seconds: 30));
                 if (rRes.statusCode == 200) {
                   activeRoom = Map<String, dynamic>.from(json.decode(rRes.body));
                 }
@@ -332,7 +332,7 @@ class _HomePageState extends State<HomePage> {
           }
         }
       }
-      final allRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6));
+      final allRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 30));
       if (allRes.statusCode == 200 && mounted) {
         final List<dynamic> all = json.decode(allRes.body);
         setState(() {

@@ -76,7 +76,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
         final meRes = await AuthHttp.get(
           Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
-        ).timeout(const Duration(seconds: 5));
+        ).timeout(const Duration(seconds: 30));
         if (meRes.statusCode == 200) {
           final me = jsonDecode(meRes.body);
           _email = (me['email'] ?? '').toString();
@@ -85,7 +85,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
 
       final res = await http
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 30));
 
       if (res.statusCode == 200) {
         final p = jsonDecode(res.body);
@@ -257,7 +257,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'isOnDuty': false}),
           )
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 30));
     } catch (_) {}
     await EditorSessionStorage.clearAll();
     if (!mounted) return;

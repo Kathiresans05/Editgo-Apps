@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:editgo/main.dart';
+import 'package:editgo/auth_screen.dart';
 
 void main() {
-  testWidgets('Smoke test for Login Screen', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const ProviderScope(child: EditGoUserApp()));
+  testWidgets('EditGo User Auth screen renders Sign In & Forgot Password', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+    await tester.pump();
 
-    // Verify that the Login button is present.
-    expect(find.text('Login'), findsOneWidget);
-    expect(find.text('EditGo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
   });
 }

@@ -135,18 +135,20 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
                           child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.white, size: 28),
                         ),
                         const SizedBox(width: 12),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EditGo Admin Console',
-                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF111827)),
-                            ),
-                            Text(
-                              'Live Operations, Orders & Payouts',
-                              style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
-                            ),
-                          ],
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'EditGo Admin Console',
+                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF111827)),
+                              ),
+                              Text(
+                                'Live Operations, Orders & Payouts',
+                                style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

@@ -421,7 +421,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Category: ' + (alert['categoryName'] ?? 'Reel'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      Text('Category: ${alert['categoryName'] ?? 'Reel'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                       Text('Payout: ₹${alert['totalPrice'] ?? '189'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14)),
                     ],
                   ),
@@ -532,9 +532,9 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                 ],
               ),
               const SizedBox(height: 8),
-              Text('${'Category: ' + (order['categoryName'] ?? 'Reel')} • ${order['videoDurationSeconds'] ?? 30}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              Text('Category: ${order['categoryName'] ?? 'Reel'} • ${order['videoDurationSeconds'] ?? 30}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
               const SizedBox(height: 4),
-              Text('Customer Instructions: ' + (order['instructions'] ?? 'Dynamic cuts, upbeat bgm'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text('Customer Instructions: ${order['instructions'] ?? 'Dynamic cuts, upbeat bgm'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
 
               if (order['revisionNotes'] != null) ...[
                 const SizedBox(height: 10),
@@ -546,7 +546,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                       const Icon(Icons.info_outline, color: Colors.orange, size: 16),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text('Customer Revision Note: ' + order['revisionNotes'], style: const TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
+                        child: Text('Customer Revision Note: ${order['revisionNotes']}', style: const TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),

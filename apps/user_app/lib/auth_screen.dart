@@ -287,18 +287,20 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: const Icon(Icons.movie_creation_rounded, color: Color(0xFFEA580C), size: 28),
                           ),
                           const SizedBox(width: 12),
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'EditGo Client',
-                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                              ),
-                              Text(
-                                'Real-Time Video Editing Marketplace',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                              ),
-                            ],
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'EditGo Client',
+                                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                ),
+                                Text(
+                                  'Real-Time Video Editing Marketplace',
+                                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

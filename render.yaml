@@ -2,6 +2,7 @@ services:
   - type: web
     name: editgo-backend
     runtime: docker
+    region: singapore
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free

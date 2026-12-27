@@ -9,6 +9,7 @@ import 'services/webrtc_live_service.dart';
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'upload/web_upload_helper.dart';
+import 'config/api_config.dart';
 
 class LiveSyncReviewRoomScreen extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -207,7 +208,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
           setState(() {
             _reactions.add(_ReactionParticle(
               id: rxId,
-              emoji: (rawRx['emoji'] ?? '🔥').toString(),
+              emoji: (rawRx['emoji'] ?? 'ðŸ”¥').toString(),
               xRatio: 0.2 + (Random().nextDouble() * 0.6),
             ));
           });
@@ -247,7 +248,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/$orderNum/messages'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages'))
           .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> data = jsonDecode(res.body);
@@ -281,7 +282,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
     try {
       await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/messages'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'senderType': senderType,
@@ -309,7 +310,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     final int reqSeq = _localActionSeq;
     try {
-      final res = await http.get(Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room'));
+      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room'));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (mounted && data is Map) {
@@ -384,7 +385,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                   _seenReactionIds.add(rxId);
                   _reactions.add(_ReactionParticle(
                     id: rxId,
-                    emoji: (rx['emoji'] ?? '🔥').toString(),
+                    emoji: (rx['emoji'] ?? 'ðŸ”¥').toString(),
                     xRatio: 0.2 + (Random().nextDouble() * 0.6),
                   ));
                   addedNewRx = true;
@@ -407,7 +408,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
       await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/playhead'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/playhead'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'currentPlayheadMs': _currentSecond * 1000,
@@ -422,7 +423,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
       final res = await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/$action'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/$action'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'role': widget.currentRole,
@@ -477,7 +478,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     http.post(
-      Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/reaction'),
+      Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/reaction'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'emoji': emoji,
@@ -553,7 +554,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     http.put(
-      Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/voice-notes/${vn['id']}/resolve'),
+      Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes/${vn['id']}/resolve'),
     ).catchError((_) => http.Response("", 500));
   }
 
@@ -647,7 +648,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Pin Voice Note', style: TextStyle(color: Color(0xFF241914), fontSize: 16, fontWeight: FontWeight.bold)),
-                Text('$timecode • ${duration}s real mic audio', style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 12)),
+                Text('$timecode â€¢ ${duration}s real mic audio', style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 12)),
               ],
             ),
           ],
@@ -709,7 +710,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
               try {
                 final res = await http.post(
-                  Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/voice-notes'),
+                  Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes'),
                   headers: {'Content-Type': 'application/json'},
                   body: jsonEncode({
                     'timestampSecond': _currentSecond,
@@ -742,7 +743,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               messenger.showSnackBar(
                 SnackBar(
                   backgroundColor: const Color(0xFF881337),
-                  content: Text('🎙️ Voice note pinned to timestamp $timecode!'),
+                  content: Text('ðŸŽ™ï¸ Voice note pinned to timestamp $timecode!'),
                 ),
               );
             },
@@ -767,7 +768,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: const Color(0xFFD95D24),
-        content: Text('🎮 Playhead control transferred to ${_controllerRole == "EDITOR" ? "Editor" : "Client"}'),
+        content: Text('ðŸŽ® Playhead control transferred to ${_controllerRole == "EDITOR" ? "Editor" : "Client"}'),
       ),
     );
   }
@@ -847,7 +848,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                           ],
                         ),
                         Text(
-                          '${_ws.isConnected.value ? 'WS Live' : 'Syncing'} • ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Client")}',
+                          '${_ws.isConnected.value ? 'WS Live' : 'Syncing'} â€¢ ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Client")}',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.5),
                         ),
@@ -1132,10 +1133,10 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
         return;
       }
       final stored = uploaded['storedName'].toString();
-      final downloadUrl = 'http://localhost:8080/api/media/download/$stored';
+      final downloadUrl = '${ApiConfig.baseUrl}/api/media/download/$stored';
       final orderNum = (widget.order['orderNumber'] ?? '').toString();
       final deliverRes = await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/deliver'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/deliver'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'draftVideoUrl': downloadUrl,
@@ -1183,10 +1184,10 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final rawFile = _liveMainVideoFilename.trim();
     final resolvedDraft = draft.contains('/api/media/download/')
         ? draft.replaceFirst('/api/media/download/', '/api/media/stream/')
-        : (draft.startsWith('http') || draft.isEmpty ? draft : 'http://localhost:8080$draft');
+        : (draft.startsWith('http') || draft.isEmpty ? draft : '${ApiConfig.baseUrl}$draft');
     final rawStream = rawFile.startsWith('http')
         ? rawFile
-        : (rawFile.isNotEmpty ? 'http://localhost:8080/api/media/stream/$rawFile' : '');
+        : (rawFile.isNotEmpty ? '${ApiConfig.baseUrl}/api/media/stream/$rawFile' : '');
 
     final hasEditedDraft = resolvedDraft.isNotEmpty;
     final showingRaw = !hasEditedDraft && _previewRawClip || (hasEditedDraft && _previewRawClip);
@@ -1487,11 +1488,11 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
   Widget _buildReactionBar({required bool isDesktop}) {
     final emojis = [
-      {'emoji': '🔥', 'label': 'Fire'},
-      {'emoji': '👏', 'label': 'Perfect'},
-      {'emoji': '✂️', 'label': 'Cut Here'},
-      {'emoji': '⚡', 'label': 'Transition'},
-      {'emoji': '🎨', 'label': 'Color'},
+      {'emoji': 'ðŸ”¥', 'label': 'Fire'},
+      {'emoji': 'ðŸ‘', 'label': 'Perfect'},
+      {'emoji': 'âœ‚ï¸', 'label': 'Cut Here'},
+      {'emoji': 'âš¡', 'label': 'Transition'},
+      {'emoji': 'ðŸŽ¨', 'label': 'Color'},
     ];
 
     return Container(
@@ -1898,7 +1899,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$sender • ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
+                  '$sender â€¢ ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
                   style: TextStyle(
                     color: isMe ? const Color(0xFFFFE4E6) : const Color(0xFF881337),
                     fontSize: 9.5,

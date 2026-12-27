@@ -19,6 +19,7 @@ import 'player/video_player_widget.dart';
 import 'upload/web_upload_helper.dart';
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
+import 'config/api_config.dart';
 
 class EditorDashboardScreen extends StatefulWidget {
   final String editorName;
@@ -84,7 +85,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       items.add(AppNotificationItem(
         id: 'queue-$ordNum',
         title: 'Order #$ordNum Waiting in Queue',
-        message: '₹$price • $cat ready to claim in Marketplace.',
+        message: 'â‚¹$price â€¢ $cat ready to claim in Marketplace.',
         time: 'Live Queue',
         type: 'ORDER',
         orderNumber: ordNum,
@@ -97,8 +98,8 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       final ref = (p['bankReference'] ?? p['transactionRef'] ?? '').toString();
       items.add(AppNotificationItem(
         id: 'pay-$ref',
-        title: 'Payout Settled (₹$amt)',
-        message: 'Transferred to $upi • Ref: $ref',
+        title: 'Payout Settled (â‚¹$amt)',
+        message: 'Transferred to $upi â€¢ Ref: $ref',
         time: 'Settled',
         type: 'PAYOUT',
       ));
@@ -271,7 +272,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     try {
       await http
           .put(
-            Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
+            Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'isOnDuty': false}),
           )
@@ -283,7 +284,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     if (!_isOnDuty) return;
     try {
       await http
-          .put(Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}/heartbeat'))
+          .put(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/heartbeat'))
           .timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
@@ -409,21 +410,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     try {
       final encodedName = Uri.encodeComponent(widget.editorName);
       final editorRes = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/editor/$encodedName'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$encodedName'))
           .timeout(const Duration(seconds: 6));
       final allRes = await http
-          .get(Uri.parse('http://localhost:8080/api/orders'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders'))
           .timeout(const Duration(seconds: 6));
       final profileRes = await http
-          .get(Uri.parse('http://localhost:8080/api/editors/name/$encodedName'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$encodedName'))
           .timeout(const Duration(seconds: 6));
       final payoutsRes = await http
-          .get(Uri.parse('http://localhost:8080/api/payouts/editor/$encodedName'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encodedName'))
           .timeout(const Duration(seconds: 6));
       Map<String, dynamic>? editorWalletData;
       try {
         final wRes = await http
-            .get(Uri.parse('http://localhost:8080/api/wallet/editor/$encodedName'))
+            .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encodedName'))
             .timeout(const Duration(seconds: 5));
         if (wRes.statusCode == 200) {
           editorWalletData = Map<String, dynamic>.from(jsonDecode(wRes.body));
@@ -455,7 +456,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           if (ordNo.isEmpty) continue;
           try {
             final rRes = await http
-                .get(Uri.parse('http://localhost:8080/api/orders/$ordNo/sync-room'))
+                .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNo/sync-room'))
                 .timeout(const Duration(seconds: 3));
             if (rRes.statusCode == 200) {
               roomMap[ordNo] = Map<String, dynamic>.from(jsonDecode(rRes.body));
@@ -564,7 +565,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     setState(() => _isOnDuty = val);
     try {
       final res = await http.put(
-        Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
+        Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'isOnDuty': val}),
       );
@@ -649,7 +650,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
 
     try {
       final res = await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/accept?editorName=${Uri.encodeComponent(widget.editorName)}'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/accept?editorName=${Uri.encodeComponent(widget.editorName)}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'editorName': widget.editorName}),
       );
@@ -688,7 +689,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
 
     try {
       await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/reject?editorName=${Uri.encodeComponent(widget.editorName)}'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/reject?editorName=${Uri.encodeComponent(widget.editorName)}'),
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -712,13 +713,13 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
 
     final rawStreamUrl = filename.startsWith('http')
         ? filename
-        : (filename.isNotEmpty ? 'http://localhost:8080/api/media/stream/$filename' : '');
+        : (filename.isNotEmpty ? '${ApiConfig.baseUrl}/api/media/stream/$filename' : '');
     final rawDownloadUrl = filename.startsWith('http')
         ? filename
-        : (filename.isNotEmpty ? 'http://localhost:8080/api/media/download/$filename' : '');
+        : (filename.isNotEmpty ? '${ApiConfig.baseUrl}/api/media/download/$filename' : '');
     final resolvedDraftStreamUrl = draftUrl.contains('/api/media/download/')
         ? draftUrl.replaceFirst('/api/media/download/', '/api/media/stream/')
-        : (draftUrl.startsWith('http') || draftUrl.isEmpty ? draftUrl : 'http://localhost:8080$draftUrl');
+        : (draftUrl.startsWith('http') || draftUrl.isEmpty ? draftUrl : '${ApiConfig.baseUrl}$draftUrl');
 
     bool showDraft = resolvedDraftStreamUrl.isNotEmpty && rawStreamUrl.isEmpty;
 
@@ -759,7 +760,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                                 style: const TextStyle(color: Color(0xFF241914), fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                               Text(
-                                'Order #$orderNum • ${duration}s clip',
+                                'Order #$orderNum â€¢ ${duration}s clip',
                                 style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 11.5),
                               ),
                             ],
@@ -981,7 +982,7 @@ Status: ${order['status'] ?? ''}
                       children: [
                         const Text('AVAILABLE WITHDRAWABLE BALANCE', style: TextStyle(color: Color(0xFFFAF6F0), fontSize: 10, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        Text('₹${balance.toInt()}', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+                        Text('â‚¹${balance.toInt()}', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     Container(
@@ -1031,7 +1032,7 @@ Status: ${order['status'] ?? ''}
                     final messenger = ScaffoldMessenger.of(context);
                     try {
                       final res = await http.post(
-                        Uri.parse('http://localhost:8080/api/payouts/withdraw'),
+                        Uri.parse('${ApiConfig.baseUrl}/api/payouts/withdraw'),
                         headers: {'Content-Type': 'application/json'},
                         body: jsonEncode({
                           'editorName': widget.editorName,
@@ -1044,14 +1045,14 @@ Status: ${order['status'] ?? ''}
                         messenger.showSnackBar(
                           SnackBar(
                             backgroundColor: const Color(0xFF10B981),
-                            content: Text('🎉 Instant payout of ₹${balance.toInt()} SETTLED! Bank Ref: ${data['bankReference']} (Txn: ${data['transactionRef']})'),
+                            content: Text('ðŸŽ‰ Instant payout of â‚¹${balance.toInt()} SETTLED! Bank Ref: ${data['bankReference']} (Txn: ${data['transactionRef']})'),
                           ),
                         );
                       }
                     } catch (_) {}
                   },
                   icon: const Icon(Icons.flash_on, color: Colors.white, size: 18),
-                  label: Text('Transfer ₹${balance.toInt()} to UPI Now', style: const TextStyle(color: Color(0xFFFAF6F0), fontWeight: FontWeight.bold, fontSize: 14)),
+                  label: Text('Transfer â‚¹${balance.toInt()} to UPI Now', style: const TextStyle(color: Color(0xFFFAF6F0), fontWeight: FontWeight.bold, fontSize: 14)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF9F1239),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1068,7 +1069,7 @@ Status: ${order['status'] ?? ''}
 
   void _showReferenceSheet(BuildContext context, String rawRef) {
     final isUploadedFile = rawRef.contains('/api/media/download/') || rawRef.contains('/api/media/stream/');
-    final fullUrl = rawRef.startsWith('http') ? rawRef : 'http://localhost:8080$rawRef';
+    final fullUrl = rawRef.startsWith('http') ? rawRef : '${ApiConfig.baseUrl}$rawRef';
     final streamUrl = fullUrl.replaceFirst('/api/media/download/', '/api/media/stream/');
     final downloadUrl = fullUrl.replaceFirst('/api/media/stream/', '/api/media/download/');
     final fileName = isUploadedFile ? Uri.parse(fullUrl).pathSegments.last : 'reference_video.mp4';
@@ -1229,7 +1230,7 @@ Status: ${order['status'] ?? ''}
                           ],
                         ),
                       ),
-                      Text('₹$price', style: const TextStyle(color: Color(0xFF241914), fontWeight: FontWeight.bold, fontSize: 20)),
+                      Text('â‚¹$price', style: const TextStyle(color: Color(0xFF241914), fontWeight: FontWeight.bold, fontSize: 20)),
                     ],
                   ),
                 ),
@@ -1312,7 +1313,7 @@ Status: ${order['status'] ?? ''}
                       _openLiveSyncRoom(order);
                     },
                     icon: const Icon(Icons.podcasts_rounded, size: 16, color: Colors.white),
-                    label: const Text('🔴 Live Sync Review Room (Watch Party & Voice Notes)', style: TextStyle(color: Color(0xFFFAF6F0), fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: const Text('ðŸ”´ Live Sync Review Room (Watch Party & Voice Notes)', style: TextStyle(color: Color(0xFFFAF6F0), fontSize: 12, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF9F1239),
                       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -1454,7 +1455,7 @@ Status: ${order['status'] ?? ''}
                       children: [
                         const Icon(Icons.stars_rounded, color: Color(0xFFD97706), size: 18),
                         const SizedBox(width: 8),
-                        Text('Lifetime Rating: $rating ★', style: const TextStyle(color: Color(0xFF241914), fontSize: 12)),
+                        Text('Lifetime Rating: $rating â˜…', style: const TextStyle(color: Color(0xFF241914), fontSize: 12)),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -1486,7 +1487,7 @@ Status: ${order['status'] ?? ''}
   Future<void> _updateOrderProgress(String orderNum, int pct, {String? draftVideoUrl}) async {
     try {
       final res = await http.patch(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/progress'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/progress'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'progressPercent': pct,
@@ -1578,11 +1579,11 @@ Status: ${order['status'] ?? ''}
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('• ETA updates: ${curEta}m → ~${nextEta}m remaining', style: const TextStyle(color: Color(0xFF1F1619), fontSize: 12, fontWeight: FontWeight.w700)),
+                      Text('â€¢ ETA updates: ${curEta}m â†’ ~${nextEta}m remaining', style: const TextStyle(color: Color(0xFF1F1619), fontSize: 12, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      const Text('• Client receives live progress notification', style: TextStyle(color: Color(0xFF5C4D52), fontSize: 12, fontWeight: FontWeight.w600)),
+                      const Text('â€¢ Client receives live progress notification', style: TextStyle(color: Color(0xFF5C4D52), fontSize: 12, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
-                      const Text('• Locked permanently (cannot be reversed)', style: TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w700)),
+                      const Text('â€¢ Locked permanently (cannot be reversed)', style: TextStyle(color: Color(0xFFB91C1C), fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -1615,7 +1616,7 @@ Status: ${order['status'] ?? ''}
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
-                        child: Text('Confirm $targetPct% ✓', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        child: Text('Confirm $targetPct% âœ“', style: const TextStyle(fontWeight: FontWeight.w800)),
                       ),
                     ),
                   ],
@@ -1672,7 +1673,7 @@ Status: ${order['status'] ?? ''}
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '75% Preview Cut • #$orderNum',
+                                '75% Preview Cut â€¢ #$orderNum',
                                 style: const TextStyle(color: Color(0xFF1F1619), fontWeight: FontWeight.w900, fontSize: 16),
                               ),
                               const Text(
@@ -1724,7 +1725,7 @@ Status: ${order['status'] ?? ''}
                                   if (uploaded != null) {
                                     final stored = (uploaded['storedName'] ?? '').toString();
                                     if (stored.isNotEmpty) {
-                                      ctrl.text = 'http://localhost:8080/api/media/stream/$stored';
+                                      ctrl.text = '${ApiConfig.baseUrl}/api/media/stream/$stored';
                                     }
                                   }
                                 },
@@ -1772,7 +1773,7 @@ Status: ${order['status'] ?? ''}
                                 await _updateOrderProgress(orderNum, 75, draftVideoUrl: ctrl.text.trim());
                               },
                         icon: const Icon(Icons.podcasts_rounded, size: 18, color: Colors.white),
-                        label: const Text('Mark 75% & Unlock Watch Party →', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                        label: const Text('Mark 75% & Unlock Watch Party â†’', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.transparent,
                           shadowColor: Colors.transparent,
@@ -1855,7 +1856,7 @@ Status: ${order['status'] ?? ''}
                                 if (uploaded != null) {
                                   final stored = (uploaded['storedName'] ?? '').toString();
                                   if (stored.isNotEmpty) {
-                                    _draftUrlController.text = 'http://localhost:8080/api/media/stream/$stored';
+                                    _draftUrlController.text = '${ApiConfig.baseUrl}/api/media/stream/$stored';
                                     scaffoldMessenger.showSnackBar(
                                       SnackBar(backgroundColor: Colors.green, content: Text('Draft uploaded: ${uploaded['originalName'] ?? stored}')),
                                     );
@@ -1903,7 +1904,7 @@ Status: ${order['status'] ?? ''}
                         Navigator.pop(ctx);
                         try {
                           await http.post(
-                            Uri.parse('http://localhost:8080/api/orders/$orderNum/deliver'),
+                            Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/deliver'),
                             headers: {'Content-Type': 'application/json'},
                             body: jsonEncode({
                               'draftVideoUrl': _draftUrlController.text.trim(),
@@ -2035,7 +2036,7 @@ Status: ${order['status'] ?? ''}
     final badge = _editorProfile?['badge'] ?? 'PRO';
     final rating = _editorProfile?['rating'] ?? 0.0;
     final rawPhoto = (_editorProfile?['profilePhotoUrl'] ?? _editorProfile?['avatar'] ?? '').toString().trim();
-    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : 'http://localhost:8080$rawPhoto');
+    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
 
     return Scaffold(
       key: _scaffoldKey,
@@ -2117,7 +2118,7 @@ Status: ${order['status'] ?? ''}
                         ),
                         const SizedBox(height: 1),
                         Text(
-                          '${widget.editorName.trim().isEmpty ? 'Editor' : '${widget.editorName.trim()[0].toUpperCase()}${widget.editorName.trim().substring(1)}'} • $rating★ Pro',
+                          '${widget.editorName.trim().isEmpty ? 'Editor' : '${widget.editorName.trim()[0].toUpperCase()}${widget.editorName.trim().substring(1)}'} â€¢ $ratingâ˜… Pro',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.8, fontWeight: FontWeight.w700),
@@ -2506,15 +2507,15 @@ Status: ${order['status'] ?? ''}
                             spacing: 8,
                             children: [
                               Text(
-                                '₹${totalEarnings.toInt()}',
+                                'â‚¹${totalEarnings.toInt()}',
                                 style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 28, fontWeight: FontWeight.w900),
                               ),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
                                 child: Text(
                                   (_editorWallet?['escrowHeldNet'] is num && (_editorWallet!['escrowHeldNet'] as num) > 0)
-                                      ? 'In Escrow ₹${(_editorWallet!['escrowHeldNet'] as num).toInt()}'
-                                      : 'Gross ₹${grossEarnings.toInt()}',
+                                      ? 'In Escrow â‚¹${(_editorWallet!['escrowHeldNet'] as num).toInt()}'
+                                      : 'Gross â‚¹${grossEarnings.toInt()}',
                                   style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11.5, fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -2593,8 +2594,8 @@ Status: ${order['status'] ?? ''}
                 Expanded(
                   child: Text(
                     _isOnDuty
-                        ? 'Radar Active • Ready for Live Briefs'
-                        : 'Offline • Tap Go Online to receive orders',
+                        ? 'Radar Active â€¢ Ready for Live Briefs'
+                        : 'Offline â€¢ Tap Go Online to receive orders',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Color(0xFF1F1619), fontSize: 12, fontWeight: FontWeight.w700),
@@ -2652,7 +2653,7 @@ Status: ${order['status'] ?? ''}
               InkWell(
                 onTap: () => setState(() => _selectedNavTab = 1),
                 child: Text(
-                  'All Orders (${inProgressOrders.length + _marketplaceQueue.length + reviewOrders.length + completedOrders.length}) →',
+                  'All Orders (${inProgressOrders.length + _marketplaceQueue.length + reviewOrders.length + completedOrders.length}) â†’',
                   style: const TextStyle(color: Color(0xFF881337), fontSize: 11.5, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -2680,7 +2681,7 @@ Status: ${order['status'] ?? ''}
                     child: const Icon(Icons.radar_rounded, color: Color(0xFF9F1239), size: 28),
                   ),
                   const SizedBox(height: 10),
-                  const Text('Studio Standby • Radar Live', style: TextStyle(color: Color(0xFF1F1619), fontWeight: FontWeight.w800, fontSize: 15)),
+                  const Text('Studio Standby â€¢ Radar Live', style: TextStyle(color: Color(0xFF1F1619), fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 4),
                   const Text(
                     'New briefs appear instantly as pop-ups while you are ON DUTY.',
@@ -2717,7 +2718,7 @@ Status: ${order['status'] ?? ''}
                           style: const TextStyle(color: Color(0xFF1F1619), fontWeight: FontWeight.w800, fontSize: 13),
                         ),
                         Text(
-                          'Order #${_marketplaceQueue.first['orderNumber']} • ₹${_marketplaceQueue.first['totalPrice']?.toInt() ?? 49}',
+                          'Order #${_marketplaceQueue.first['orderNumber']} â€¢ â‚¹${_marketplaceQueue.first['totalPrice']?.toInt() ?? 49}',
                           style: const TextStyle(color: Color(0xFF5C4D52), fontSize: 11.5),
                         ),
                       ],
@@ -2735,7 +2736,7 @@ Status: ${order['status'] ?? ''}
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       elevation: 0,
                     ),
-                    child: const Text('Claim →', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
+                    child: const Text('Claim â†’', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5)),
                   ),
                 ],
               ),
@@ -2767,7 +2768,7 @@ Status: ${order['status'] ?? ''}
                 child: _build3DToolkitTile(
                   icon: Icons.insights_rounded,
                   title: 'Analytics',
-                  subtitle: '₹${grossEarnings.toInt()} • Live DB',
+                  subtitle: 'â‚¹${grossEarnings.toInt()} â€¢ Live DB',
                   gradColors: const [Color(0xFFD97706), Color(0xFF92400E)],
                   iconColor: const Color(0xFFB45309),
                   onTap: () => _openAnalyticsScreen(grossEarnings),
@@ -2914,7 +2915,7 @@ Status: ${order['status'] ?? ''}
           ),
           const SizedBox(height: 4),
           const Text(
-            'Unlocks automatically at 75% — share your rough cut to watch & confirm live with clients.',
+            'Unlocks automatically at 75% â€” share your rough cut to watch & confirm live with clients.',
             style: TextStyle(color: Color(0xFF5C4D52), fontSize: 12),
           ),
           const SizedBox(height: 14),
@@ -3021,14 +3022,14 @@ Status: ${order['status'] ?? ''}
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '$cat • #$ordNum',
+                                '$cat â€¢ #$ordNum',
                                 style: const TextStyle(color: Color(0xFF1F1619), fontWeight: FontWeight.w800, fontSize: 13.5),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 isRoomUnlocked
-                                    ? 'Client: $cust • $pct% Preview Ready'
-                                    : 'Client: $cust • $pct% done (Unlocks at 75%)',
+                                    ? 'Client: $cust â€¢ $pct% Preview Ready'
+                                    : 'Client: $cust â€¢ $pct% done (Unlocks at 75%)',
                                 style: TextStyle(
                                   color: isRoomUnlocked ? const Color(0xFF15803D) : const Color(0xFF5C4D52),
                                   fontSize: 11.5,
@@ -3281,8 +3282,8 @@ Status: ${order['status'] ?? ''}
                           ),
                           child: Text(
                             order['status'] == 'MATCHING'
-                                ? 'LIVE BROADCAST • #$orderNum'
-                                : 'DIRECT REQUEST • #$orderNum',
+                                ? 'LIVE BROADCAST â€¢ #$orderNum'
+                                : 'DIRECT REQUEST â€¢ #$orderNum',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.5),
                           ),
                         ),
@@ -3332,16 +3333,16 @@ Status: ${order['status'] ?? ''}
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'ESCROW SECURED • YOUR NET',
+                                    'ESCROW SECURED â€¢ YOUR NET',
                                     style: TextStyle(color: Color(0xFF0F766E), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.5),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '₹${(order['editorNetAmount'] is num) ? (order['editorNetAmount'] as num).toInt() : ((int.tryParse(price) ?? 0) * 0.9).round()}',
+                                    'â‚¹${(order['editorNetAmount'] is num) ? (order['editorNetAmount'] as num).toInt() : ((int.tryParse(price) ?? 0) * 0.9).round()}',
                                     style: const TextStyle(color: Color(0xFF881337), fontWeight: FontWeight.w900, fontSize: 28),
                                   ),
                                   Text(
-                                    'Order ₹$price • 100% Held in Escrow',
+                                    'Order â‚¹$price â€¢ 100% Held in Escrow',
                                     style: const TextStyle(color: Color(0xFF0F766E), fontSize: 10.5, fontWeight: FontWeight.w700),
                                   ),
                                 ],
@@ -3534,7 +3535,7 @@ Status: ${order['status'] ?? ''}
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     elevation: 0,
                   ),
-                  child: Text('View ${_marketplaceQueue.length} Order in Queue →'),
+                  child: Text('View ${_marketplaceQueue.length} Order in Queue â†’'),
                 ),
               ],
             ],
@@ -3606,7 +3607,7 @@ Status: ${order['status'] ?? ''}
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              '${tabType == 'ACTIVE' ? 'EDITING LIVE' : (tabType == 'QUEUE' ? 'NEW REQUEST' : (tabType == 'REVIEW' ? 'IN REVIEW' : 'COMPLETED'))} • #$orderNum',
+                              '${tabType == 'ACTIVE' ? 'EDITING LIVE' : (tabType == 'QUEUE' ? 'NEW REQUEST' : (tabType == 'REVIEW' ? 'IN REVIEW' : 'COMPLETED'))} â€¢ #$orderNum',
                               style: TextStyle(
                                 color: tabType == 'ACTIVE'
                                     ? const Color(0xFF9F1239)
@@ -3624,7 +3625,7 @@ Status: ${order['status'] ?? ''}
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '₹${price is num ? price.toInt() : price}',
+                        'â‚¹${price is num ? price.toInt() : price}',
                         style: const TextStyle(color: Color(0xFF881337), fontWeight: FontWeight.w900, fontSize: 20),
                       ),
                       Container(
@@ -3739,7 +3740,7 @@ Status: ${order['status'] ?? ''}
                               children: [
                                 Flexible(
                                   child: Text(
-                                    '$category • $durLabel Clip',
+                                    '$category â€¢ $durLabel Clip',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(color: Color(0xFF241914), fontWeight: FontWeight.w900, fontSize: 15),
@@ -3801,7 +3802,7 @@ Status: ${order['status'] ?? ''}
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                pct >= 75 ? 'EDIT PROGRESS • $pct% (Watch Party Unlocked)' : 'EDIT PROGRESS • $pct% (Watch Party at 75%)',
+                                pct >= 75 ? 'EDIT PROGRESS â€¢ $pct% (Watch Party Unlocked)' : 'EDIT PROGRESS â€¢ $pct% (Watch Party at 75%)',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -3810,7 +3811,7 @@ Status: ${order['status'] ?? ''}
                               ),
                               if (pct > 0 && pct < 90)
                                 const Text(
-                                  'Locked 🔒',
+                                  'Locked ðŸ”’',
                                   style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF6E5D53)),
                                 ),
                             ],
@@ -3919,7 +3920,7 @@ Status: ${order['status'] ?? ''}
                     children: [
                       const Icon(Icons.star, color: Colors.amber, size: 16),
                       const SizedBox(width: 6),
-                      Text('${order['rating']} ★ Client Rating', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 12)),
+                      Text('${order['rating']} â˜… Client Rating', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold, fontSize: 12)),
                       const Spacer(),
                       Text(order['reviewFeedback']?.toString() ?? 'Delivered perfectly!', style: const TextStyle(color: Color(0xFF241914), fontSize: 11)),
                     ],
@@ -3954,7 +3955,7 @@ Status: ${order['status'] ?? ''}
                               if (isClientRequest) {
                                 try {
                                   await http.post(
-                                    Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/accept-live'),
+                                    Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/accept-live'),
                                     headers: {'Content-Type': 'application/json'},
                                     body: jsonEncode({'role': 'EDITOR', 'name': widget.editorName, 'controllerRole': 'EDITOR'}),
                                   );
@@ -3962,7 +3963,7 @@ Status: ${order['status'] ?? ''}
                               } else if (!isAlreadyLive && !isMyPending) {
                                 try {
                                   await http.post(
-                                    Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/request-live'),
+                                    Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/request-live'),
                                     headers: {'Content-Type': 'application/json'},
                                     body: jsonEncode({'role': 'EDITOR', 'name': widget.editorName}),
                                   );
@@ -4066,7 +4067,7 @@ Status: ${order['status'] ?? ''}
                     child: ElevatedButton.icon(
                       onPressed: () => _showDeliveryDialog(context, orderNum.toString()),
                       icon: const Icon(Icons.rocket_launch_rounded, size: 17, color: Colors.white),
-                      label: const Text('Deliver Edited Video →', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800)),
+                      label: const Text('Deliver Edited Video â†’', style: TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
@@ -4166,7 +4167,7 @@ Status: ${order['status'] ?? ''}
                           borderRadius: BorderRadius.circular(10),
                         ),
                         alignment: Alignment.center,
-                        child: const Text('Delivered & Payout Settled ✓', style: TextStyle(color: Color(0xFF881337), fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        child: const Text('Delivered & Payout Settled âœ“', style: TextStyle(color: Color(0xFF881337), fontSize: 11.5, fontWeight: FontWeight.bold)),
                       ),
                     ),
                     const SizedBox(width: 8),

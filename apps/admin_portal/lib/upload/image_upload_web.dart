@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 
 Future<Map<String, dynamic>?> pickAndUploadImageImpl() async {
   final completer = Completer<Map<String, dynamic>?>();
@@ -27,7 +28,7 @@ Future<Map<String, dynamic>?> pickAndUploadImageImpl() async {
         }
         final request = http.MultipartRequest(
           'POST',
-          Uri.parse('http://localhost:8080/api/media/upload'),
+          Uri.parse('${ApiConfig.baseUrl}/api/media/upload'),
         );
         request.files.add(
           http.MultipartFile.fromBytes('file', result, filename: file.name),

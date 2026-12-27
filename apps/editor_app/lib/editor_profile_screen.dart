@@ -6,6 +6,7 @@ import 'editor_auth_screen.dart';
 import 'editor_analytics_screen.dart';
 import 'creator_tier_perks_screen.dart';
 import 'editor_kyc_screen.dart';
+import 'config/api_config.dart';
 
 class EditorProfileScreen extends StatefulWidget {
   final String editorName;
@@ -72,7 +73,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
       final token = await EditorSessionStorage.read('jwt_token');
       if (_email.isEmpty && token != null && token.isNotEmpty) {
         final meRes = await http.get(
-          Uri.parse('http://localhost:8080/api/auth/me'),
+          Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
         ).timeout(const Duration(seconds: 5));
         if (meRes.statusCode == 200) {
@@ -82,7 +83,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
       }
 
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
           .timeout(const Duration(seconds: 6));
 
       if (res.statusCode == 200) {
@@ -105,7 +106,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
             _kycStatus = (p['kycStatus'] ?? 'NOT_SUBMITTED').toString();
             _isCertified = p['isCertified'] == true;
             final rawPhoto = (p['profilePhotoUrl'] ?? p['avatar'] ?? '').toString().trim();
-            _profilePhotoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : 'http://localhost:8080$rawPhoto');
+            _profilePhotoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
             final rawVids = p['portfolioVideoUrls'];
             _portfolioCount = rawVids is List ? rawVids.length : ((p['sampleVideosCount'] is num) ? (p['sampleVideosCount'] as num).toInt() : 0);
             _isLoading = false;
@@ -133,7 +134,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
     setState(() => _isOnDuty = val);
     try {
       final res = await http.put(
-        Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
+        Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'isOnDuty': val}),
       );
@@ -215,7 +216,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
 
     try {
       final res = await http.put(
-        Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}'),
+        Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'specialty': specialtyCtrl.text.trim(),
@@ -251,7 +252,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
     try {
       await http
           .put(
-            Uri.parse('http://localhost:8080/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
+            Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'isOnDuty': false}),
           )
@@ -504,7 +505,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
                               icon: Icons.star_rounded,
                               iconBg: const Color(0xFFFEF3C7),
                               iconFg: const Color(0xFFB45309),
-                              value: '$_rating ★',
+                              value: '$_rating â˜…',
                               label: 'Client Rating',
                               valueColor: const Color(0xFF92400E),
                             ),
@@ -602,7 +603,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Status: $_kycStatus • $_portfolioCount/5 videos uploaded${_isCertified ? " • Certified" : ""}',
+                                      'Status: $_kycStatus â€¢ $_portfolioCount/5 videos uploaded${_isCertified ? " â€¢ Certified" : ""}',
                                       style: const TextStyle(color: _muted, fontSize: 11.5),
                                     ),
                                   ],

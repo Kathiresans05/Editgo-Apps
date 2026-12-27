@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'video_player_controller.dart';
 import 'video_player_stub.dart'
-    if (dart.library.html) 'video_player_web.dart';
+    if (dart.library.html) 'video_player_web.dart'
+    if (dart.library.io) 'video_player_io.dart';
 
 class LiveVideoPlayerWidget extends StatelessWidget {
   final String videoUrl;

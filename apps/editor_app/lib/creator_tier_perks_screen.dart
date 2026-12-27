@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'config/api_config.dart';
 
 class CreatorTierPerksScreen extends StatefulWidget {
   final String editorName;
@@ -39,10 +40,10 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
     try {
       final enc = Uri.encodeComponent(widget.editorName);
       final profileRes = await http
-          .get(Uri.parse('http://localhost:8080/api/editors/name/$enc'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
           .timeout(const Duration(seconds: 6));
       final ordersRes = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/editor/$enc'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
           .timeout(const Duration(seconds: 6));
 
       if (mounted) {
@@ -230,7 +231,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '${widget.editorName} • Rating: $_rating ★',
+                                            '${widget.editorName} â€¢ Rating: $_rating â˜…',
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
@@ -338,7 +339,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Perfectionist Streak (+₹500 Bonus)',
+                                  'Perfectionist Streak (+â‚¹500 Bonus)',
                                   style: TextStyle(color: Color(0xFF1F1619), fontSize: 13, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),
@@ -359,7 +360,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               elevation: 0,
                             ),
                             child: Text(
-                              _claimedPerfectionistBonus ? 'Claimed' : (perfectionistUnlocked ? 'Claim ₹500' : '$_zeroRevisionCompleted/10'),
+                              _claimedPerfectionistBonus ? 'Claimed' : (perfectionistUnlocked ? 'Claim â‚¹500' : '$_zeroRevisionCompleted/10'),
                               style: TextStyle(
                                 color: (!perfectionistUnlocked || _claimedPerfectionistBonus) ? const Color(0xFF8C7A7F) : Colors.white,
                                 fontSize: 11,
@@ -393,7 +394,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  '5-Star Legend (+₹1,000 Bonus)',
+                                  '5-Star Legend (+â‚¹1,000 Bonus)',
                                   style: TextStyle(color: Color(0xFF1F1619), fontSize: 13, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),

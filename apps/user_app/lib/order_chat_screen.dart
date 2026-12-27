@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'live_sync_review_room_screen.dart';
+import 'config/api_config.dart';
 
 class OrderChatScreen extends StatefulWidget {
   final String orderNumber;
@@ -108,7 +109,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Future<void> _openLiveWatchParty() async {
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}'))
           .timeout(const Duration(seconds: 5));
       if (res.statusCode == 200 && mounted) {
         final ord = Map<String, dynamic>.from(jsonDecode(res.body));
@@ -129,7 +130,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Future<void> _fetchMessages({bool scroll = false}) async {
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'))
           .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
@@ -172,7 +173,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
 
     try {
       await http.post(
-        Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'senderType': 'CUSTOMER',
@@ -216,7 +217,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         final durLabel = '0:${sec.toString().padLeft(2, '0')}';
         try {
           await http.post(
-            Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'),
+            Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'senderType': 'CUSTOMER',

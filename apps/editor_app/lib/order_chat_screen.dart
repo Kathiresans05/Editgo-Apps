@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
+import 'config/api_config.dart';
 
 class OrderChatScreen extends StatefulWidget {
   final String orderNumber;
@@ -37,12 +38,12 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   StreamSubscription<Map<String, dynamic>>? _wsSub;
 
   final List<String> _cannedSnippets = [
-    '🎬 Raw footage received, starting edit now!',
-    '⏱️ First draft uploaded! Please check it.',
-    '🔊 Audio leveled & BGM balanced cleanly.',
-    '🎨 Color grading & transitions applied.',
-    '🚀 Revisions done! Uploading updated cut.',
-    '✅ Ready for final review & approval!',
+    'ðŸŽ¬ Raw footage received, starting edit now!',
+    'â±ï¸ First draft uploaded! Please check it.',
+    'ðŸ”Š Audio leveled & BGM balanced cleanly.',
+    'ðŸŽ¨ Color grading & transitions applied.',
+    'ðŸš€ Revisions done! Uploading updated cut.',
+    'âœ… Ready for final review & approval!',
   ];
 
   @override
@@ -113,7 +114,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Future<void> _fetchMessages({bool scroll = false}) async {
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'))
           .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
@@ -160,7 +161,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
 
     try {
       await http.post(
-        Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'senderType': 'EDITOR',
@@ -225,7 +226,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
       final durLabel = '0:${recordedSec.toString().padLeft(2, '0')}';
       try {
         await http.post(
-          Uri.parse('http://localhost:8080/api/orders/${widget.orderNumber}/messages'),
+          Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({
             'senderType': 'EDITOR',
@@ -351,7 +352,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                           style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15, fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          _peerTyping ? 'Client is typing...' : 'Direct Client Chat • Live Sync',
+                          _peerTyping ? 'Client is typing...' : 'Direct Client Chat â€¢ Live Sync',
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.5, fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -532,7 +533,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     child: Text(
                       _isUploadingVoice
                           ? 'Uploading recorded voice note...'
-                          : 'Recording voice note • 0:${_recordSeconds.toString().padLeft(2, '0')} (Tap Stop to send)',
+                          : 'Recording voice note â€¢ 0:${_recordSeconds.toString().padLeft(2, '0')} (Tap Stop to send)',
                       style: const TextStyle(color: Color(0xFF881337), fontSize: 12, fontWeight: FontWeight.w800),
                     ),
                   ),

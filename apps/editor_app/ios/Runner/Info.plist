@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record voice notes during Live Watch Party reviews in EditGo Partner.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Capture KYC profile photo and documents in EditGo Partner.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Upload edited videos, Aadhaar card, and portfolio samples.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

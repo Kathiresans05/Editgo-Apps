@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'video_player_stub.dart'
-    if (dart.library.html) 'video_player_web.dart';
+    if (dart.library.html) 'video_player_web.dart'
+    if (dart.library.io) 'video_player_io.dart';
 
 class AdminVideoPlayerWidget extends StatelessWidget {
   final String videoUrl;

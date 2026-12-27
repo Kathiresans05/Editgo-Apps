@@ -6,6 +6,7 @@ import 'auth_screen.dart';
 import 'my_orders_screen.dart';
 import 'online_editors_screen.dart';
 import 'rapid_studio_screen.dart';
+import 'config/api_config.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final bool embeddedInTab;
@@ -61,7 +62,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
       if (token != null && token.isNotEmpty) {
         final meRes = await http.get(
-          Uri.parse('http://localhost:8080/api/auth/me'),
+          Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
         ).timeout(const Duration(seconds: 6));
 
@@ -85,7 +86,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
       if (email.isNotEmpty) {
         final ordersRes = await http
-            .get(Uri.parse('http://localhost:8080/api/orders/customer/${Uri.encodeComponent(email)}'))
+            .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(email)}'))
             .timeout(const Duration(seconds: 6));
         if (ordersRes.statusCode == 200) {
           final List<dynamic> list = jsonDecode(ordersRes.body);
@@ -110,8 +111,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       List<Map<String, dynamic>> livePromos = _promos;
       try {
         final extra = await Future.wait([
-          http.get(Uri.parse('http://localhost:8080/api/editors')).timeout(const Duration(seconds: 5)),
-          http.get(Uri.parse('http://localhost:8080/api/promos')).timeout(const Duration(seconds: 5)),
+          http.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 5)),
+          http.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 5)),
         ]);
         if (extra[0].statusCode == 200) {
           final eds = jsonDecode(extra[0].body) as List;
@@ -129,7 +130,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (email.isNotEmpty) {
         try {
           final wRes = await http
-              .get(Uri.parse('http://localhost:8080/api/wallet/user/${Uri.encodeComponent(email)}'))
+              .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/user/${Uri.encodeComponent(email)}'))
               .timeout(const Duration(seconds: 6));
           if (wRes.statusCode == 200) {
             final wData = jsonDecode(wRes.body);
@@ -198,7 +199,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     try {
       final token = await _storage.read(key: 'jwt_token');
       final res = await http.put(
-        Uri.parse('http://localhost:8080/api/auth/me'),
+        Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {
           'Content-Type': 'application/json',
           if (token != null) 'Authorization': 'Bearer $token',
@@ -271,8 +272,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('$code • Flat ₹$disc OFF', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: Color(0xFF0F172A))),
-                              Text('Valid on orders above ₹$minOrd', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                              Text('$code â€¢ Flat â‚¹$disc OFF', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: Color(0xFF0F172A))),
+                              Text('Valid on orders above â‚¹$minOrd', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
                             ],
                           ),
                         ),
@@ -563,7 +564,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       Expanded(
                         child: _statCard(
                           label: 'Total Spent',
-                          value: '₹${_totalSpent.toInt()}',
+                          value: 'â‚¹${_totalSpent.toInt()}',
                           icon: Icons.payments_rounded,
                           accent: const Color(0xFF2563EB),
                           bgTint: const Color(0xFFEFF6FF),
@@ -614,7 +615,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               children: [
                                 const Text('Start a New Rapid Edit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
                                 Text(
-                                  '$_onlineEditorsCount ${_onlineEditorsCount == 1 ? 'editor' : 'editors'} online • 20m fast delivery',
+                                  '$_onlineEditorsCount ${_onlineEditorsCount == 1 ? 'editor' : 'editors'} online â€¢ 20m fast delivery',
                                   style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5, fontWeight: FontWeight.w600),
                                 ),
                               ],
@@ -623,7 +624,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                            child: const Text('Book →', style: TextStyle(color: Color(0xFFC2410C), fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            child: const Text('Book â†’', style: TextStyle(color: Color(0xFFC2410C), fontSize: 11.5, fontWeight: FontWeight.w900)),
                           ),
                         ],
                       ),
@@ -644,7 +645,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           icon: Icons.receipt_long_rounded,
                           iconColor: const Color(0xFFEA580C),
                           title: 'My Video Orders',
-                          subtitle: '$_totalOrders total • $_activeOrders active right now',
+                          subtitle: '$_totalOrders total â€¢ $_activeOrders active right now',
                           badgeText: _activeOrders > 0 ? '$_activeOrders Live' : null,
                           badgeColor: const Color(0xFFEA580C),
                           onTap: () {
@@ -660,7 +661,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           icon: Icons.cancel_schedule_send_rounded,
                           iconColor: const Color(0xFFDC2626),
                           title: 'Cancelled Orders & Refunds',
-                          subtitle: '$_cancelledOrders cancelled orders • Track auto-refunds',
+                          subtitle: '$_cancelledOrders cancelled orders â€¢ Track auto-refunds',
                           badgeText: _cancelledOrders > 0 ? '$_cancelledOrders Cancelled' : null,
                           badgeColor: const Color(0xFFDC2626),
                           onTap: () {
@@ -768,7 +769,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Current Balance: ₹${_walletBalance.toInt()}',
+                'Current Balance: â‚¹${_walletBalance.toInt()}',
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 10),
@@ -777,7 +778,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 runSpacing: 8,
                 children: [100, 250, 500, 1000].map((amt) {
                   return ActionChip(
-                    label: Text('+₹$amt', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFC2410C))),
+                    label: Text('+â‚¹$amt', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFC2410C))),
                     backgroundColor: const Color(0xFFFFF7ED),
                     side: const BorderSide(color: Color(0xFFFED7AA)),
                     onPressed: () => setDlgState(() => amountCtrl.text = '$amt'),
@@ -789,8 +790,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 controller: amountCtrl,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Amount (₹)',
-                  prefixText: '₹ ',
+                  labelText: 'Amount (â‚¹)',
+                  prefixText: 'â‚¹ ',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -823,7 +824,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       setDlgState(() => submitting = true);
                       try {
                         final res = await http.post(
-                          Uri.parse('http://localhost:8080/api/wallet/topup'),
+                          Uri.parse('${ApiConfig.baseUrl}/api/wallet/topup'),
                           headers: {'Content-Type': 'application/json'},
                           body: jsonEncode({
                             'email': _email,
@@ -838,7 +839,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: const Color(0xFF16A34A),
-                                content: Text('Added ₹${amt.toInt()} to your EditGo Wallet!'),
+                                content: Text('Added â‚¹${amt.toInt()} to your EditGo Wallet!'),
                               ),
                             );
                           }
@@ -881,7 +882,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 const Text('EditGo Wallet Ledger', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                 const SizedBox(height: 4),
                 Text(
-                  'Available: ₹${_walletBalance.toInt()} • In Escrow: ₹${_escrowHeldTotal.toInt()}',
+                  'Available: â‚¹${_walletBalance.toInt()} â€¢ In Escrow: â‚¹${_escrowHeldTotal.toInt()}',
                   style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
@@ -920,7 +921,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                               ),
                               trailing: Text(
-                                '${isCredit ? '+' : '-'}₹${amt.abs().toInt()}',
+                                '${isCredit ? '+' : '-'}â‚¹${amt.abs().toInt()}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   fontSize: 14,
@@ -991,9 +992,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('₹${_walletBalance.toInt()}', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+                  Text('â‚¹${_walletBalance.toInt()}', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
                   Text(
-                    _escrowHeldTotal > 0 ? '₹${_escrowHeldTotal.toInt()} currently held in Escrow' : 'Ready for instant studio orders',
+                    _escrowHeldTotal > 0 ? 'â‚¹${_escrowHeldTotal.toInt()} currently held in Escrow' : 'Ready for instant studio orders',
                     style: const TextStyle(color: Color(0xFF99F6E4), fontSize: 11.5, fontWeight: FontWeight.w600),
                   ),
                 ],

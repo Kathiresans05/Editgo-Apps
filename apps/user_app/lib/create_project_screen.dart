@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'config/api_config.dart';
 
 class CreateProjectScreen extends StatefulWidget {
   const CreateProjectScreen({super.key});
@@ -50,7 +51,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
       final fullDescription = '[Category: $_selectedCategory]\n\n${_descriptionController.text.trim()}';
 
       final response = await http.post(
-        Uri.parse('http://localhost:8080/api/projects'),
+        Uri.parse('${ApiConfig.baseUrl}/api/projects'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',

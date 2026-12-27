@@ -5,6 +5,7 @@ import 'dart:html' as html;
 import 'dart:typed_data';
 import 'dart:ui';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 
 class AudioVoiceService {
   static html.AudioElement? _currentAudio;
@@ -98,7 +99,7 @@ class AudioVoiceService {
       final fileName = 'voice_${DateTime.now().millisecondsSinceEpoch}.$ext';
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('http://localhost:8080/api/media/upload'),
+        Uri.parse('${ApiConfig.baseUrl}/api/media/upload'),
       );
       request.files.add(
         http.MultipartFile.fromBytes('file', bytes, filename: fileName),
@@ -110,7 +111,7 @@ class AudioVoiceService {
         final data = jsonDecode(response.body);
         final storedName = (data['storedName'] ?? '').toString();
         if (storedName.isNotEmpty) {
-          return 'http://localhost:8080/api/media/stream/$storedName';
+          return '${ApiConfig.baseUrl}/api/media/stream/$storedName';
         }
       }
       return null;
@@ -144,7 +145,7 @@ class AudioVoiceService {
     try {
       final rawAudio = (audioUrl ?? '').trim();
       if (rawAudio.isNotEmpty) {
-        final baseResolved = rawAudio.startsWith('http') ? rawAudio : 'http://localhost:8080$rawAudio';
+        final baseResolved = rawAudio.startsWith('http') ? rawAudio : '${ApiConfig.baseUrl}$rawAudio';
         final streamUrl = baseResolved.replaceFirst('/api/media/download/', '/api/media/stream/');
         _currentAudio = html.AudioElement(streamUrl)..preload = 'auto';
         _currentAudio!.onEnded.listen((_) => onEnded?.call());

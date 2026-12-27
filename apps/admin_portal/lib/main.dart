@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'admin_auth_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'session/admin_session.dart';
+import 'config/api_config.dart';
 
 void main() {
   runApp(const EditGoAdminApp());
@@ -52,7 +53,7 @@ class _AdminAuthGateState extends State<AdminAuthGate> {
 
     try {
       final res = await http.get(
-        Uri.parse('http://localhost:8080/api/auth/me'),
+        Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
       ).timeout(const Duration(seconds: 6));
 

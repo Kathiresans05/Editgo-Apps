@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' as io;
 import 'package:flutter/foundation.dart';
+import '../config/api_config.dart';
 
 class RealtimeWsService {
   final String orderNumber;
@@ -21,7 +22,7 @@ class RealtimeWsService {
   Future<void> connect() async {
     if (_disposed) return;
     _cleanupSocketOnly();
-    final uri = 'ws://localhost:8080/ws/live?orderNumber=${Uri.encodeComponent(orderNumber)}&role=${Uri.encodeComponent(role)}';
+    final uri = '${ApiConfig.wsBaseUrl}/ws/live?orderNumber=${Uri.encodeComponent(orderNumber)}&role=${Uri.encodeComponent(role)}';
     try {
       final ws = await io.WebSocket.connect(uri);
       if (_disposed) {

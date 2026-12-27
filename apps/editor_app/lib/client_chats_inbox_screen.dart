@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'order_chat_screen.dart';
+import 'config/api_config.dart';
 
 class ClientChatsInboxScreen extends StatefulWidget {
   final String editorName;
@@ -50,7 +51,7 @@ class _ClientChatsInboxScreenState extends State<ClientChatsInboxScreen> {
       if (ordNum.isEmpty) return;
       try {
         final res = await http.get(
-          Uri.parse('http://localhost:8080/api/orders/$ordNum/messages'),
+          Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum/messages'),
         );
         if (res.statusCode == 200) {
           final List<dynamic> list = jsonDecode(res.body);
@@ -479,7 +480,7 @@ class _ClientChatsInboxScreenState extends State<ClientChatsInboxScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '$cat • ${st.replaceAll('_', ' ')}',
+                            '$cat â€¢ ${st.replaceAll('_', ' ')}',
                             style: TextStyle(
                               color: isLive
                                   ? const Color(0xFF9F1239)
@@ -510,7 +511,7 @@ class _ClientChatsInboxScreenState extends State<ClientChatsInboxScreen> {
                         ],
                         if (price > 0)
                           Text(
-                            '₹$price',
+                            'â‚¹$price',
                             style: const TextStyle(
                               color: Color(0xFF881337),
                               fontSize: 12.5,

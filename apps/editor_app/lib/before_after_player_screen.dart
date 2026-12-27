@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'player/video_player_widget.dart';
+import 'config/api_config.dart';
 
 class BeforeAfterPlayerScreen extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -24,9 +25,9 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
       return val.replaceFirst('/api/media/download/', '/api/media/stream/');
     }
     if (val.startsWith('/')) {
-      return 'http://localhost:8080${val.replaceFirst('/api/media/download/', '/api/media/stream/')}';
+      return '${ApiConfig.baseUrl}${val.replaceFirst('/api/media/download/', '/api/media/stream/')}';
     }
-    return 'http://localhost:8080/api/media/stream/$val';
+    return '${ApiConfig.baseUrl}/api/media/stream/$val';
   }
 
   @override
@@ -79,13 +80,13 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Raw vs Edited Compare • #$orderNum',
+                          'Raw vs Edited Compare â€¢ #$orderNum',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15.5, fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          '$clientName • $category',
+                          '$clientName â€¢ $category',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11, fontWeight: FontWeight.w600),
@@ -153,7 +154,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'BEFORE • Raw Clip',
+                                  'BEFORE â€¢ Raw Clip',
                                   style: TextStyle(
                                     color: !_showEditedDraft ? Colors.white : const Color(0xFF5C4D52),
                                     fontSize: 12,
@@ -175,7 +176,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'AFTER • Edited Draft',
+                                  'AFTER â€¢ Edited Draft',
                                   style: TextStyle(
                                     color: _showEditedDraft ? Colors.white : const Color(0xFF881337),
                                     fontSize: 12,
@@ -208,7 +209,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                   children: [
                     Expanded(
                       child: _buildDualSlot(
-                        label: 'BEFORE • Raw',
+                        label: 'BEFORE â€¢ Raw',
                         videoUrl: rawUrl,
                         isAfter: false,
                       ),
@@ -216,7 +217,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _buildDualSlot(
-                        label: 'AFTER • Edited',
+                        label: 'AFTER â€¢ Edited',
                         videoUrl: draftUrl,
                         isAfter: true,
                       ),
@@ -243,7 +244,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                       style: TextStyle(color: Color(0xFF881337), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7),
                     ),
                     const SizedBox(height: 12),
-                    _infoRow(Icons.movie_creation_outlined, 'Category & Length', '$category • ${durSec}s raw clip'),
+                    _infoRow(Icons.movie_creation_outlined, 'Category & Length', '$category â€¢ ${durSec}s raw clip'),
                     const Divider(color: Color(0xFFF6F1EC), height: 16),
                     _infoRow(Icons.description_outlined, 'Client Brief', instructions),
                     if (revisionNotes.isNotEmpty) ...[

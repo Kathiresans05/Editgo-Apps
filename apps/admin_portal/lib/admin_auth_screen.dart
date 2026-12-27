@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'session/admin_session.dart';
 import 'admin_dashboard_screen.dart';
+import 'config/api_config.dart';
 
 class AdminAuthScreen extends StatefulWidget {
   const AdminAuthScreen({super.key});
@@ -37,7 +38,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
     try {
       final res = await http
           .post(
-            Uri.parse('http://localhost:8080/api/auth/login'),
+            Uri.parse('${ApiConfig.baseUrl}/api/auth/login'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'email': _emailCtrl.text.trim(),

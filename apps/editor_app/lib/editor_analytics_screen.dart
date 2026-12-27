@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'config/api_config.dart';
 
 class EditorAnalyticsScreen extends StatefulWidget {
   final String editorName;
@@ -41,10 +42,10 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
     try {
       final enc = Uri.encodeComponent(widget.editorName);
       final ordersRes = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/editor/$enc'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
           .timeout(const Duration(seconds: 6));
       final profileRes = await http
-          .get(Uri.parse('http://localhost:8080/api/editors/name/$enc'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
           .timeout(const Duration(seconds: 6));
 
       if (ordersRes.statusCode == 200) {
@@ -107,7 +108,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
               keyboardType: TextInputType.number,
               style: const TextStyle(color: Color(0xFF1F1619), fontSize: 14, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
-                prefixText: '₹ ',
+                prefixText: 'â‚¹ ',
                 prefixStyle: const TextStyle(color: Color(0xFF881337), fontSize: 14, fontWeight: FontWeight.bold),
                 filled: true,
                 fillColor: const Color(0xFFF6F1EC),
@@ -318,11 +319,11 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                                     textBaseline: TextBaseline.alphabetic,
                                     children: [
                                       Text(
-                                        '₹${_earnedThisMonth.toInt()}',
+                                        'â‚¹${_earnedThisMonth.toInt()}',
                                         style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 28, fontWeight: FontWeight.w900),
                                       ),
                                       Text(
-                                        ' / ₹${_monthlyTarget.toInt()} goal',
+                                        ' / â‚¹${_monthlyTarget.toInt()} goal',
                                         style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 13, fontWeight: FontWeight.w600),
                                       ),
                                     ],
@@ -367,8 +368,8 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                               Flexible(
                                 child: Text(
                                   pendingPipeline > 0
-                                      ? '₹${pendingPipeline.toInt()} currently in progress / review'
-                                      : '₹${remaining.toInt()} remaining to hit goal',
+                                      ? 'â‚¹${pendingPipeline.toInt()} currently in progress / review'
+                                      : 'â‚¹${remaining.toInt()} remaining to hit goal',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11.5, fontWeight: FontWeight.w700),
@@ -405,7 +406,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                             Icons.verified_rounded,
                             'Completed Edits',
                             '${completedOrders.length}',
-                            '${activeOrders.length} live • ${reviewOrders.length} review',
+                            '${activeOrders.length} live â€¢ ${reviewOrders.length} review',
                             const Color(0xFF9F1239),
                           ),
                         ),
@@ -418,7 +419,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                           child: _buildKpiCard(
                             Icons.star_rounded,
                             'Client Rating',
-                            '$ratingVal ★',
+                            '$ratingVal â˜…',
                             '$reviewCount review${reviewCount == '1' ? '' : 's'}',
                             const Color(0xFFB45309),
                           ),
@@ -453,7 +454,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               const Text('THIS WEEK\'S EARNINGS', style: TextStyle(color: Color(0xFF5C4D52), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7)),
-                              Text('₹${_earnedThisMonth.toInt()} total', style: const TextStyle(color: Color(0xFF881337), fontSize: 12, fontWeight: FontWeight.w800)),
+                              Text('â‚¹${_earnedThisMonth.toInt()} total', style: const TextStyle(color: Color(0xFF881337), fontSize: 12, fontWeight: FontWeight.w800)),
                             ],
                           ),
                           if (maxDayVal <= 0)
@@ -551,7 +552,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                             const Text('No client reviews submitted yet.', style: TextStyle(color: Color(0xFF5C4D52), fontSize: 12))
                           else
                             ...ratedOrders.take(5).map((o) {
-                              final fb = (o['reviewFeedback'] ?? 'Rated ${o['rating']}★').toString();
+                              final fb = (o['reviewFeedback'] ?? 'Rated ${o['rating']}â˜…').toString();
                               final ordNum = (o['orderNumber'] ?? '').toString();
                               final cust = (o['customerName'] ?? 'Client').toString();
                               return Container(
@@ -567,8 +568,8 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text('$cust • #$ordNum', style: const TextStyle(color: Color(0xFF1F1619), fontSize: 11.5, fontWeight: FontWeight.w800)),
-                                        Text('${o['rating'] ?? 5} ★', style: const TextStyle(color: Color(0xFFB45309), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                        Text('$cust â€¢ #$ordNum', style: const TextStyle(color: Color(0xFF1F1619), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                        Text('${o['rating'] ?? 5} â˜…', style: const TextStyle(color: Color(0xFFB45309), fontSize: 11.5, fontWeight: FontWeight.w800)),
                                       ],
                                     ),
                                     const SizedBox(height: 3),
@@ -625,7 +626,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         Text(
-          value > 0 ? '₹${value.toInt()}' : '—',
+          value > 0 ? 'â‚¹${value.toInt()}' : 'â€”',
           style: TextStyle(color: isPeak ? const Color(0xFF881337) : const Color(0xFF8C7A7F), fontSize: 9.5, fontWeight: isPeak ? FontWeight.w800 : FontWeight.normal),
         ),
         const SizedBox(height: 4),

@@ -8,6 +8,7 @@ import 'live_sync_review_room_screen.dart';
 import 'order_chat_screen.dart';
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
+import 'config/api_config.dart';
 
 class DraftReviewScreen extends StatefulWidget {
   final Map<String, dynamic> orderData;
@@ -90,7 +91,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     if (ordNum.isEmpty) return;
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/$ordNum'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum'))
           .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200 && mounted) {
         setState(() {
@@ -120,7 +121,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     final fin = (_order['finalVideoUrl'] ?? '').toString().trim();
     final rawUrl = _isCompleted && fin.isNotEmpty ? fin : draft;
     if (rawUrl.isEmpty) return '';
-    final full = rawUrl.startsWith('http') ? rawUrl : 'http://localhost:8080$rawUrl';
+    final full = rawUrl.startsWith('http') ? rawUrl : '${ApiConfig.baseUrl}$rawUrl';
     return full.replaceFirst('/api/media/download/', '/api/media/stream/');
   }
 
@@ -182,7 +183,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     setState(() => _isSubmitting = true);
     try {
       final res = await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$_orderNumber/dispute'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/dispute'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'reason': submitted}),
       );
@@ -235,7 +236,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Confirming releases ₹${_order['totalPrice'] ?? 0} from EditGo Escrow to $_editorName & unlocks your Master HD download.',
+                      'Confirming releases â‚¹${_order['totalPrice'] ?? 0} from EditGo Escrow to $_editorName & unlocks your Master HD download.',
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
                     const SizedBox(height: 14),
@@ -288,7 +289,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                         : 'Approved final video delivery!';
                     try {
                       final res = await http.post(
-                        Uri.parse('http://localhost:8080/api/orders/$_orderNumber/approve'),
+                        Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/approve'),
                         headers: {'Content-Type': 'application/json'},
                         body: jsonEncode({
                           'rating': selectedRating,
@@ -533,7 +534,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                           final fullNotes = '[$_selectedCategory] $notes';
                           try {
                             await http.post(
-                              Uri.parse('http://localhost:8080/api/orders/$_orderNumber/revisions'),
+                              Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/revisions'),
                               headers: {'Content-Type': 'application/json'},
                               body: jsonEncode({
                                 'timestampMarker': _timestampController.text.trim(),
@@ -542,7 +543,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                             );
 
                             await http.post(
-                              Uri.parse('http://localhost:8080/api/orders/$_orderNumber/messages'),
+                              Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/messages'),
                               headers: {'Content-Type': 'application/json'},
                               body: jsonEncode({
                                 'senderType': 'CUSTOMER',
@@ -623,7 +624,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
               ],
             ),
             Text(
-              '$_orderNumber • ${_order['categoryName'] ?? 'Video Edit'}',
+              '$_orderNumber â€¢ ${_order['categoryName'] ?? 'Video Edit'}',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _muted, fontSize: 11),
             ),
@@ -782,7 +783,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                   Expanded(
                                     child: Text(
                                       _isDisputed
-                                          ? 'Escrow Under Dispute • Payment paused until Admin reviews.'
+                                          ? 'Escrow Under Dispute â€¢ Payment paused until Admin reviews.'
                                           : 'Master HD Download unlocks after you Approve & Finish (auto-approves after 24h).',
                                       style: const TextStyle(color: Color(0xFF92400E), fontSize: 11.5, fontWeight: FontWeight.w600),
                                     ),
@@ -825,7 +826,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                 children: [
                                   Text(_editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13.5)),
                                   Text(
-                                    'Order #$_orderNumber • ${_order['status'] ?? 'DRAFT_SUBMITTED'}',
+                                    'Order #$_orderNumber â€¢ ${_order['status'] ?? 'DRAFT_SUBMITTED'}',
                                     style: const TextStyle(color: Color(0xFF15803D), fontSize: 11, fontWeight: FontWeight.w600),
                                   ),
                                 ],
@@ -875,7 +876,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Revisions used: $revCount of 2. Tap Request Changes to mark a timestamp, or Approve to release ₹${_order['totalPrice'] ?? 0} from Escrow.',
+                                'Revisions used: $revCount of 2. Tap Request Changes to mark a timestamp, or Approve to release â‚¹${_order['totalPrice'] ?? 0} from Escrow.',
                                 style: const TextStyle(color: _muted, fontSize: 11.5, height: 1.3),
                               ),
                             ),

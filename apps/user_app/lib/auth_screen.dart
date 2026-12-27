@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'main.dart';
+import 'config/api_config.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -55,7 +56,7 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final res = await http
           .post(
-            Uri.parse('http://localhost:8080/api/auth/$endpoint'),
+            Uri.parse('${ApiConfig.baseUrl}/api/auth/$endpoint'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(payload),
           )

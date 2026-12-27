@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:typed_data';
+import 'config/api_config.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> project;
@@ -46,7 +47,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       String? token = await _storage.read(key: 'jwt_token');
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('http://localhost:8080/api/projects/${widget.project['id']}/video')
+        Uri.parse('${ApiConfig.baseUrl}/api/projects/${widget.project['id']}/video')
       );
 
       request.headers.addAll({

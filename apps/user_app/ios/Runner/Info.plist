@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record live voice notes and edit instructions in EditGo.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Capture profile photo and KYC documents in EditGo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select video clips and reference media to upload for editing.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

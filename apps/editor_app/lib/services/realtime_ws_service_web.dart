@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
 import 'package:flutter/foundation.dart';
+import '../config/api_config.dart';
 
 class RealtimeWsService {
   final String orderNumber;
@@ -25,7 +26,7 @@ class RealtimeWsService {
     _cleanupSocketOnly();
 
     final edParam = editorName.trim().isNotEmpty ? '&editorName=${Uri.encodeComponent(editorName.trim())}' : '';
-    final uri = 'ws://localhost:8080/ws/live?orderNumber=${Uri.encodeComponent(orderNumber)}&role=${Uri.encodeComponent(role)}$edParam';
+    final uri = '${ApiConfig.wsBaseUrl}/ws/live?orderNumber=${Uri.encodeComponent(orderNumber)}&role=${Uri.encodeComponent(role)}$edParam';
     try {
       final ws = html.WebSocket(uri);
       _socket = ws;

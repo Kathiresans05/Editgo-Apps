@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'upload/web_upload_helper.dart';
+import 'config/api_config.dart';
 
 class RevisionTaskItem {
   final String? voiceNoteId;
@@ -102,9 +103,9 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
 
     try {
       final results = await Future.wait([
-        http.get(Uri.parse('http://localhost:8080/api/orders/$orderNum')).timeout(const Duration(seconds: 5)),
-        http.get(Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 5)),
-        http.get(Uri.parse('http://localhost:8080/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 5)),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum')).timeout(const Duration(seconds: 5)),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 5)),
+        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 5)),
       ]);
 
       if (results[0].statusCode == 200) {
@@ -233,9 +234,9 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
       return source.replaceFirst('/api/media/download/', '/api/media/stream/');
     }
     if (source.startsWith('/api/media/')) {
-      return 'http://localhost:8080${source.replaceFirst('/api/media/download/', '/api/media/stream/')}';
+      return '${ApiConfig.baseUrl}${source.replaceFirst('/api/media/download/', '/api/media/stream/')}';
     }
-    return 'http://localhost:8080/api/media/stream/$source';
+    return '${ApiConfig.baseUrl}/api/media/stream/$source';
   }
 
   int get _completedCount => _tasks.where((t) => t.isCompleted).length;
@@ -247,7 +248,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
       final orderNum = (_order['orderNumber'] ?? '').toString();
       try {
         await http.put(
-          Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/voice-notes/${task.voiceNoteId}/resolve'),
+          Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes/${task.voiceNoteId}/resolve'),
         );
       } catch (_) {}
     }
@@ -293,7 +294,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
     setState(() => _isSubmitting = true);
     try {
       final res = await http.post(
-        Uri.parse('http://localhost:8080/api/orders/$orderNum/deliver'),
+        Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/deliver'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'draftVideoUrl': _v2UrlController.text.trim(),
@@ -397,7 +398,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
                                   style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
                                 Text(
-                                  '$clientName • $category • Round $revCount',
+                                  '$clientName â€¢ $category â€¢ Round $revCount',
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: _muted, fontSize: 11),
                                 ),
@@ -696,7 +697,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
                                           if (uploaded != null) {
                                             final stored = (uploaded['storedName'] ?? '').toString();
                                             if (stored.isNotEmpty) {
-                                              _v2UrlController.text = 'http://localhost:8080/api/media/stream/$stored';
+                                              _v2UrlController.text = '${ApiConfig.baseUrl}/api/media/stream/$stored';
                                               messenger.showSnackBar(
                                                 SnackBar(backgroundColor: const Color(0xFF881337), content: Text('Revised video uploaded: ${uploaded['originalName'] ?? stored}')),
                                               );

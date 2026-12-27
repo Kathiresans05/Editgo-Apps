@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'player/video_player_widget.dart';
+import 'config/api_config.dart';
 
 class OnlineEditorsScreen extends StatefulWidget {
   final String categoryName;
@@ -62,7 +63,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     }
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/editors'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/editors'))
           .timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
@@ -104,7 +105,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
   Future<List<Map<String, dynamic>>> _fetchEditorPortfolio(String editorName) async {
     try {
       final res = await http
-          .get(Uri.parse('http://localhost:8080/api/orders/editor/${Uri.encodeComponent(editorName)}'))
+          .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/${Uri.encodeComponent(editorName)}'))
           .timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
@@ -340,12 +341,12 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     final exp = (editor['experience'] ?? '3 yrs exp').toString();
     final isCertified = editor['isCertified'] == true;
     final rawPhoto = (editor['profilePhotoUrl'] ?? editor['avatar'] ?? '').toString().trim();
-    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : 'http://localhost:8080$rawPhoto');
+    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
     final List<String> portfolioVideos = (editor['portfolioVideoUrls'] is List)
         ? (editor['portfolioVideoUrls'] as List)
             .map((e) => (e ?? '').toString().trim())
             .where((e) => e.isNotEmpty)
-            .map((e) => e.startsWith('http') ? e : 'http://localhost:8080$e')
+            .map((e) => e.startsWith('http') ? e : '${ApiConfig.baseUrl}$e')
             .toList()
         : [];
     final sampleCount = (portfolioVideos.isNotEmpty ? portfolioVideos.length : (editor['sampleVideosCount'] ?? 0)).toString();
@@ -435,7 +436,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                             ],
                           ),
                           Text(
-                            '$badge • $specialty',
+                            '$badge â€¢ $specialty',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
@@ -460,7 +461,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _buildMiniStat('Rating', '★ $rating'),
+                      _buildMiniStat('Rating', 'â˜… $rating'),
                       _buildMiniStat('Completed', '$completed+'),
                       _buildMiniStat('Experience', exp),
                       _buildMiniStat('Samples', '$sampleCount Clips'),
@@ -521,7 +522,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                            Text('$name • Sample #${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                            Text('$name â€¢ Sample #${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                                             const Spacer(),
                                             IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(vCtx)),
                                           ],
@@ -601,7 +602,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                         final ordNum = (ord['orderNumber'] ?? '').toString();
                         final feedback = (ord['reviewFeedback'] ?? ord['deliveryNotes'] ?? 'Delivered via EditGo Studio').toString();
                         final ordRating = ord['rating'];
-                        final badgeLabel = ordRating != null ? '★ $ordRating Client Rated' : (ord['status'] ?? 'DONE').toString();
+                        final badgeLabel = ordRating != null ? 'â˜… $ordRating Client Rated' : (ord['status'] ?? 'DONE').toString();
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
@@ -627,7 +628,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '$cat • ${dur}s (#$ordNum)',
+                                      '$cat â€¢ ${dur}s (#$ordNum)',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -686,7 +687,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                           ),
                           label: Text(
                             _notifiedEditors.contains(name)
-                                ? 'Alert Active • Will Notify When Online'
+                                ? 'Alert Active â€¢ Will Notify When Online'
                                 : 'Notify Me When $name Comes Online',
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
                           ),
@@ -747,7 +748,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     final busyCount = _editors.where((e) => _normalizedStatus(e) == 'BUSY').length;
 
     final subtitleText = busyCount > 0
-        ? '$readyCount Ready • $busyCount In Work for ${widget.categoryName}'
+        ? '$readyCount Ready â€¢ $busyCount In Work for ${widget.categoryName}'
         : '$readyCount Verified Editors Ready for ${widget.categoryName}';
 
     return Scaffold(
@@ -1103,7 +1104,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     final badge = (editor['badge'] ?? 'PRO').toString();
     final isCertified = editor['isCertified'] == true;
     final rawPhoto = (editor['profilePhotoUrl'] ?? editor['avatar'] ?? '').toString().trim();
-    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : 'http://localhost:8080$rawPhoto');
+    final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
     final (badgeBg, badgeFg) = _badgeColors(badge, isOffline: isOffline);
     final portfolioCount = (editor['portfolioVideoUrls'] is List) ? (editor['portfolioVideoUrls'] as List).length : null;
     final sampleCount = portfolioCount ?? editor['sampleVideosCount'];
@@ -1120,8 +1121,8 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
         ? const Color(0xFF475569)
         : (isBusy ? const Color(0xFF92400E) : const Color(0xFF166534));
     final defaultStatusLabel = isOffline
-        ? 'Currently offline • Back soon'
-        : (isBusy ? 'In active edit • ~10m wait' : 'Ready to start immediately');
+        ? 'Currently offline â€¢ Back soon'
+        : (isBusy ? 'In active edit â€¢ ~10m wait' : 'Ready to start immediately');
     final statusText = (editor['busyRate'] ?? defaultStatusLabel).toString();
 
     return Container(
@@ -1513,7 +1514,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                               label: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  isNotified ? 'Alert Set ✓' : 'Notify Me',
+                                  isNotified ? 'Alert Set âœ“' : 'Notify Me',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'session/session_storage.dart';
 import 'editor_dashboard_screen.dart';
+import 'config/api_config.dart';
 
 class EditorAuthScreen extends StatefulWidget {
   const EditorAuthScreen({super.key});
@@ -67,7 +68,7 @@ class _EditorAuthScreenState extends State<EditorAuthScreen> {
     try {
       final res = await http
           .post(
-            Uri.parse('http://localhost:8080/api/auth/$endpoint'),
+            Uri.parse('${ApiConfig.baseUrl}/api/auth/$endpoint'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(payload),
           )

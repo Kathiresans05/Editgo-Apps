@@ -80,13 +80,13 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Raw vs Edited Compare â€¢ #$orderNum',
+                          'Raw vs Edited Compare • #$orderNum',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15.5, fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          '$clientName â€¢ $category',
+                          '$clientName • $category',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11, fontWeight: FontWeight.w600),
@@ -154,7 +154,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'BEFORE â€¢ Raw Clip',
+                                  'BEFORE • Raw Clip',
                                   style: TextStyle(
                                     color: !_showEditedDraft ? Colors.white : const Color(0xFF5C4D52),
                                     fontSize: 12,
@@ -176,7 +176,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'AFTER â€¢ Edited Draft',
+                                  'AFTER • Edited Draft',
                                   style: TextStyle(
                                     color: _showEditedDraft ? Colors.white : const Color(0xFF881337),
                                     fontSize: 12,
@@ -209,7 +209,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                   children: [
                     Expanded(
                       child: _buildDualSlot(
-                        label: 'BEFORE â€¢ Raw',
+                        label: 'BEFORE • Raw',
                         videoUrl: rawUrl,
                         isAfter: false,
                       ),
@@ -217,7 +217,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _buildDualSlot(
-                        label: 'AFTER â€¢ Edited',
+                        label: 'AFTER • Edited',
                         videoUrl: draftUrl,
                         isAfter: true,
                       ),
@@ -244,7 +244,7 @@ class _BeforeAfterPlayerScreenState extends State<BeforeAfterPlayerScreen> {
                       style: TextStyle(color: Color(0xFF881337), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7),
                     ),
                     const SizedBox(height: 12),
-                    _infoRow(Icons.movie_creation_outlined, 'Category & Length', '$category â€¢ ${durSec}s raw clip'),
+                    _infoRow(Icons.movie_creation_outlined, 'Category & Length', '$category • ${durSec}s raw clip'),
                     const Divider(color: Color(0xFFF6F1EC), height: 16),
                     _infoRow(Icons.description_outlined, 'Client Brief', instructions),
                     if (revisionNotes.isNotEmpty) ...[

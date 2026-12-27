@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import '../services/auth_http.dart';
 
 Future<Map<String, dynamic>?> pickAndUploadVideoImpl() {
   return pickAndUploadFileImpl(accept: '.mp4,.mov,.avi,.mkv,.webm,video/*');
@@ -30,7 +31,7 @@ Future<Map<String, dynamic>?> pickAndUploadFileImpl({required String accept}) as
     request.files.add(
       http.MultipartFile.fromBytes('file', bytes, filename: picked.name),
     );
-    final streamed = await request.send();
+    final streamed = await AuthHttp.sendMultipart(request);
     final response = await http.Response.fromStream(streamed);
     if (response.statusCode == 200) {
       return Map<String, dynamic>.from(jsonDecode(response.body));

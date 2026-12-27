@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'upload/web_upload_helper.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class RevisionTaskItem {
   final String? voiceNoteId;
@@ -103,9 +103,9 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
 
     try {
       final results = await Future.wait([
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum')).timeout(const Duration(seconds: 5)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 5)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 5)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum')).timeout(const Duration(seconds: 5)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room')).timeout(const Duration(seconds: 5)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages')).timeout(const Duration(seconds: 5)),
       ]);
 
       if (results[0].statusCode == 200) {
@@ -247,7 +247,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
     if (task.voiceNoteId != null) {
       final orderNum = (_order['orderNumber'] ?? '').toString();
       try {
-        await http.put(
+        await AuthHttp.put(
           Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes/${task.voiceNoteId}/resolve'),
         );
       } catch (_) {}
@@ -293,7 +293,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
 
     setState(() => _isSubmitting = true);
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/deliver'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -398,7 +398,7 @@ class _TimecodeRevisionDialogState extends State<TimecodeRevisionDialog> {
                                   style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.bold),
                                 ),
                                 Text(
-                                  '$clientName â€¢ $category â€¢ Round $revCount',
+                                  '$clientName • $category • Round $revCount',
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: _muted, fontSize: 11),
                                 ),

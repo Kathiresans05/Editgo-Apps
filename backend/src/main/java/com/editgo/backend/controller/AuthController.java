@@ -53,4 +53,22 @@ public class AuthController {
         }
         return ResponseEntity.ok(service.updateProfile(authentication.getName(), body.get("name")));
     }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(service.requestPasswordResetOtp(body.get("email")));
+        } catch (ResponseStatusException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", ex.getReason() != null ? ex.getReason() : "Request failed"));
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(service.resetPasswordWithOtp(body.get("email"), body.get("otp"), body.get("newPassword")));
+        } catch (ResponseStatusException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", ex.getReason() != null ? ex.getReason() : "Reset failed"));
+        }
+    }
 }

@@ -12,6 +12,7 @@ import 'order_timeline_screen.dart';
 import 'rapid_studio_screen.dart';
 import 'user_profile_screen.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 void main() {
   runApp(const EditGoApp());
@@ -67,7 +68,7 @@ class _AuthCheckScreenState extends State<AuthCheckScreen> {
     }
 
     try {
-      final res = await http.get(
+      final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
       ).timeout(const Duration(seconds: 6));
@@ -214,7 +215,7 @@ class _HomePageState extends State<HomePage> {
     final token = await _storage.read(key: 'jwt_token');
     if (token != null && token.isNotEmpty) {
       try {
-        final meRes = await http.get(
+        final meRes = await AuthHttp.get(
           Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
         ).timeout(const Duration(seconds: 5));
@@ -242,7 +243,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchServices() async {
     try {
-      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/services')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/services')).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> data = json.decode(res.body);
         setState(() {
@@ -254,8 +255,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchProducts() async {
     try {
-      final dealsRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/products/deals')).timeout(const Duration(seconds: 6));
-      final trendingRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/products/trending')).timeout(const Duration(seconds: 6));
+      final dealsRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/deals')).timeout(const Duration(seconds: 6));
+      final trendingRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/products/trending')).timeout(const Duration(seconds: 6));
       if (dealsRes.statusCode == 200 && trendingRes.statusCode == 200 && mounted) {
         setState(() {
           _deals = json.decode(dealsRes.body);
@@ -269,7 +270,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchEditors() async {
     try {
-      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/editors')).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200 && mounted) {
         final List<dynamic> list = json.decode(res.body);
         list.sort((a, b) {
@@ -293,7 +294,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchPromos() async {
     try {
-      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 6));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/promos')).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200 && mounted) {
         setState(() => _promos = json.decode(res.body));
       }
@@ -331,7 +332,7 @@ class _HomePageState extends State<HomePage> {
           }
         }
       }
-      final allRes = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6));
+      final allRes = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6));
       if (allRes.statusCode == 200 && mounted) {
         final List<dynamic> all = json.decode(allRes.body);
         setState(() {
@@ -450,7 +451,7 @@ class _HomePageState extends State<HomePage> {
                                 const SizedBox(width: 8),
                                 Flexible(
                                   child: Text(
-                                    'â€¢ Hi $firstName',
+                                    '• Hi $firstName',
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
                                   ),
@@ -624,7 +625,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 20),
                   ],
 
-                  // 4. EDIT BY CATEGORY (Direct to Rapid Studio â€” Top 9 in 3x3 + View All)
+                  // 4. EDIT BY CATEGORY (Direct to Rapid Studio — Top 9 in 3x3 + View All)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -637,7 +638,7 @@ class _HomePageState extends State<HomePage> {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          _services.length > 9 ? 'View All (${_services.length}) â†’' : 'View All â†’',
+                          _services.length > 9 ? 'View All (${_services.length}) →' : 'View All →',
                           style: const TextStyle(color: _accent, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -696,7 +697,7 @@ class _HomePageState extends State<HomePage> {
                       const Text('Verified Editors Live', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _ink)),
                       TextButton(
                         onPressed: () => setState(() => _navIndex = 3),
-                        child: const Text('View All â†’', style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
+                        child: const Text('View All →', style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -872,7 +873,7 @@ class _HomePageState extends State<HomePage> {
                                       const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 14),
                                       const SizedBox(width: 3),
                                       Text(
-                                        '${avgRating.toStringAsFixed(1)} â€¢ $totalReviews ${totalReviews == 1 ? 'Review' : 'Reviews'}',
+                                        '${avgRating.toStringAsFixed(1)} • $totalReviews ${totalReviews == 1 ? 'Review' : 'Reviews'}',
                                         style: const TextStyle(color: Color(0xFF92400E), fontSize: 11, fontWeight: FontWeight.w800),
                                       ),
                                     ],
@@ -1000,8 +1001,8 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Text(
                   isLive
-                      ? 'ðŸŸ¢ Live Stream Active â€¢ #$ordNum'
-                      : 'ðŸ”´ $inviter invited you to Live Stream!',
+                      ? '🟢 Live Stream Active • #$ordNum'
+                      : '🔴 $inviter invited you to Live Stream!',
                   style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
@@ -1017,7 +1018,7 @@ class _HomePageState extends State<HomePage> {
             onPressed: () async {
               if (!isLive) {
                 try {
-                  await http.post(
+                  await AuthHttp.post(
                     Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum/sync-room/accept-live'),
                     headers: {'Content-Type': 'application/json'},
                     body: jsonEncode({
@@ -1099,12 +1100,12 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   Text(
                     isDraftReady
-                        ? 'DRAFT READY FOR REVIEW â€¢ #$ordNum'
+                        ? 'DRAFT READY FOR REVIEW • #$ordNum'
                         : (status == 'ASSIGNED'
-                            ? 'WAITING EDITOR ACCEPT â€¢ #$ordNum'
+                            ? 'WAITING EDITOR ACCEPT • #$ordNum'
                             : (status == 'MATCHING' || status == 'CREATED' || status == 'PENDING_MATCH'
-                                ? 'FINDING LIVE EDITOR â€¢ #$ordNum'
-                                : 'LIVE EDIT IN PROGRESS â€¢ #$ordNum')),
+                                ? 'FINDING LIVE EDITOR • #$ordNum'
+                                : 'LIVE EDIT IN PROGRESS • #$ordNum')),
                     style: const TextStyle(color: _cardBg, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.6),
                   ),
                   const SizedBox(height: 3),
@@ -1119,7 +1120,7 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(10)),
               child: Text(
-                isDraftReady ? 'Review â†’' : 'Track â†’',
+                isDraftReady ? 'Review →' : 'Track →',
                 style: TextStyle(color: isDraftReady ? const Color(0xFF15803D) : _accent, fontWeight: FontWeight.bold, fontSize: 12),
               ),
             ),
@@ -1550,8 +1551,8 @@ class _HomePageState extends State<HomePage> {
     final maxMins = (maxDurationSeconds / 60).clamp(1, 120);
     final maxLimitLabel = maxMins % 1 == 0 ? '${maxMins.toInt()}m' : '${maxMins.toStringAsFixed(1)}m';
     final priceLabel = isDesignType
-        ? (maxPrice > minPrice ? 'â‚¹$minPriceâ€“$maxPrice â€¢ $eta' : 'â‚¹$minPrice â€¢ $eta')
-        : (maxPrice > minPrice ? 'â‚¹$minPriceâ€“$maxPrice â€¢ $maxLimitLabel' : 'â‚¹$minPrice â€¢ $eta');
+        ? (maxPrice > minPrice ? '₹$minPrice–$maxPrice • $eta' : '₹$minPrice • $eta')
+        : (maxPrice > minPrice ? '₹$minPrice–$maxPrice • $maxLimitLabel' : '₹$minPrice • $eta');
     return InkWell(
       onTap: () {
         onBeforeSelect?.call();
@@ -1856,7 +1857,7 @@ class _HomePageState extends State<HomePage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '$badge â€¢ $exp â€¢ $completed edits',
+                              '$badge • $exp • $completed edits',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w600),
@@ -1873,7 +1874,7 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          langs.isNotEmpty ? '$spec â€¢ $langs' : spec,
+                          langs.isNotEmpty ? '$spec • $langs' : spec,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11.5, color: _ink, fontWeight: FontWeight.w700),
@@ -1988,9 +1989,9 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
             const SizedBox(height: 6),
-            Text('Flat â‚¹$discount OFF', style: const TextStyle(color: _cardBg, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('Flat ₹$discount OFF', style: const TextStyle(color: _cardBg, fontSize: 18, fontWeight: FontWeight.bold)),
             const Spacer(),
-            Text('Valid on orders above â‚¹$minOrder', style: TextStyle(color: _cardBg.withValues(alpha: 0.9), fontSize: 11.5)),
+            Text('Valid on orders above ₹$minOrder', style: TextStyle(color: _cardBg.withValues(alpha: 0.9), fontSize: 11.5)),
           ],
         ),
       ),
@@ -2238,7 +2239,7 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Edited by $editorName${orderNum.isNotEmpty ? ' â€¢ $orderNum' : ''}',
+                      'Edited by $editorName${orderNum.isNotEmpty ? ' • $orderNum' : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600),
@@ -2731,13 +2732,13 @@ class _MustTryPackageStoryBannerState extends State<_MustTryPackageStoryBanner> 
                                     Row(
                                       children: [
                                         Text(
-                                          'â‚¹$priceInt',
+                                          '₹$priceInt',
                                           style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
                                         ),
                                         if (oldPrice.isNotEmpty) ...[
                                           const SizedBox(width: 7),
                                           Text(
-                                            'â‚¹$oldPrice',
+                                            '₹$oldPrice',
                                             style: TextStyle(
                                               color: Colors.white.withValues(alpha: 0.72),
                                               fontSize: 12,
@@ -2749,7 +2750,7 @@ class _MustTryPackageStoryBannerState extends State<_MustTryPackageStoryBanner> 
                                         const SizedBox(width: 8),
                                         Flexible(
                                           child: Text(
-                                            'â€¢ $category',
+                                            '• $category',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(color: Colors.white.withValues(alpha: 0.90), fontSize: 12, fontWeight: FontWeight.w700),

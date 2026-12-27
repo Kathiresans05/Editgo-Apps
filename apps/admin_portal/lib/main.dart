@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'admin_auth_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'session/admin_session.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 void main() {
   runApp(const EditGoAdminApp());
@@ -52,7 +52,7 @@ class _AdminAuthGateState extends State<AdminAuthGate> {
     }
 
     try {
-      final res = await http.get(
+      final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
       ).timeout(const Duration(seconds: 6));

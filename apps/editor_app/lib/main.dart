@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'editor_auth_screen.dart';
 import 'editor_dashboard_screen.dart';
 import 'session/session_storage.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 void main() {
   runApp(const EditGoPartnerApp());
@@ -57,7 +57,7 @@ class _EditorAuthGateState extends State<EditorAuthGate> {
     }
 
     try {
-      final res = await http.get(
+      final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
       ).timeout(const Duration(seconds: 6));

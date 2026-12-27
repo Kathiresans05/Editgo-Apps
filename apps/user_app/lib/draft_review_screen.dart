@@ -9,6 +9,7 @@ import 'order_chat_screen.dart';
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class DraftReviewScreen extends StatefulWidget {
   final Map<String, dynamic> orderData;
@@ -182,7 +183,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     if (submitted == null || submitted.isEmpty) return;
     setState(() => _isSubmitting = true);
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/dispute'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'reason': submitted}),
@@ -236,7 +237,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Confirming releases â‚¹${_order['totalPrice'] ?? 0} from EditGo Escrow to $_editorName & unlocks your Master HD download.',
+                      'Confirming releases ₹${_order['totalPrice'] ?? 0} from EditGo Escrow to $_editorName & unlocks your Master HD download.',
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
                     const SizedBox(height: 14),
@@ -288,7 +289,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                         ? feedbackController.text.trim()
                         : 'Approved final video delivery!';
                     try {
-                      final res = await http.post(
+                      final res = await AuthHttp.post(
                         Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/approve'),
                         headers: {'Content-Type': 'application/json'},
                         body: jsonEncode({
@@ -533,7 +534,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
 
                           final fullNotes = '[$_selectedCategory] $notes';
                           try {
-                            await http.post(
+                            await AuthHttp.post(
                               Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/revisions'),
                               headers: {'Content-Type': 'application/json'},
                               body: jsonEncode({
@@ -542,7 +543,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                               }),
                             );
 
-                            await http.post(
+                            await AuthHttp.post(
                               Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/messages'),
                               headers: {'Content-Type': 'application/json'},
                               body: jsonEncode({
@@ -624,7 +625,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
               ],
             ),
             Text(
-              '$_orderNumber â€¢ ${_order['categoryName'] ?? 'Video Edit'}',
+              '$_orderNumber • ${_order['categoryName'] ?? 'Video Edit'}',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: _muted, fontSize: 11),
             ),
@@ -783,7 +784,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                   Expanded(
                                     child: Text(
                                       _isDisputed
-                                          ? 'Escrow Under Dispute â€¢ Payment paused until Admin reviews.'
+                                          ? 'Escrow Under Dispute • Payment paused until Admin reviews.'
                                           : 'Master HD Download unlocks after you Approve & Finish (auto-approves after 24h).',
                                       style: const TextStyle(color: Color(0xFF92400E), fontSize: 11.5, fontWeight: FontWeight.w600),
                                     ),
@@ -826,7 +827,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                 children: [
                                   Text(_editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13.5)),
                                   Text(
-                                    'Order #$_orderNumber â€¢ ${_order['status'] ?? 'DRAFT_SUBMITTED'}',
+                                    'Order #$_orderNumber • ${_order['status'] ?? 'DRAFT_SUBMITTED'}',
                                     style: const TextStyle(color: Color(0xFF15803D), fontSize: 11, fontWeight: FontWeight.w600),
                                   ),
                                 ],
@@ -876,7 +877,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Revisions used: $revCount of 2. Tap Request Changes to mark a timestamp, or Approve to release â‚¹${_order['totalPrice'] ?? 0} from Escrow.',
+                                'Revisions used: $revCount of 2. Tap Request Changes to mark a timestamp, or Approve to release ₹${_order['totalPrice'] ?? 0} from Escrow.',
                                 style: const TextStyle(color: _muted, fontSize: 11.5, height: 1.3),
                               ),
                             ),

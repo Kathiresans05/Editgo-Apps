@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'main.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -98,10 +99,152 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorText = 'Cannot reach backend server (http://localhost:8080).';
+          _errorText = 'Cannot reach backend server (${ApiConfig.baseUrl}).';
         });
       }
     }
+  }
+
+  Future<void> _openForgotPasswordDialog() async {
+    final emailCtrl = TextEditingController(text: _emailController.text.trim());
+    final otpCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    bool otpSent = false;
+    bool busy = false;
+    String? msg;
+    bool isErr = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.lock_reset_rounded, color: Color(0xFFEA580C)),
+              SizedBox(width: 8),
+              Text('Reset Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: emailCtrl,
+                  enabled: !otpSent && !busy,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Registered Email', border: OutlineInputBorder(), isDense: true),
+                ),
+                if (otpSent) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: otpCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: '6-Digit Reset OTP', border: OutlineInputBorder(), isDense: true),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: newPassCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'New Password (min 6 chars)', border: OutlineInputBorder(), isDense: true),
+                  ),
+                ],
+                if (msg != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isErr ? const Color(0xFFFEE2E2) : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(msg!, style: TextStyle(fontSize: 12, color: isErr ? const Color(0xFFB91C1C) : const Color(0xFF065F46))),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDlgState(() {
+                        busy = true;
+                        msg = null;
+                      });
+                      try {
+                        if (!otpSent) {
+                          final res = await AuthHttp.post(
+                            Uri.parse('${ApiConfig.baseUrl}/api/auth/forgot-password'),
+                            headers: {'Content-Type': 'application/json'},
+                            body: jsonEncode({'email': emailCtrl.text.trim()}),
+                          );
+                          final b = jsonDecode(res.body);
+                          if (res.statusCode == 200) {
+                            final devOtp = (b['devOtp'] ?? '').toString();
+                            setDlgState(() {
+                              otpSent = true;
+                              busy = false;
+                              isErr = false;
+                              msg = devOtp.isNotEmpty
+                                  ? 'OTP sent! Dev OTP: $devOtp'
+                                  : (b['message'] ?? 'Check your email for 6-digit OTP.').toString();
+                            });
+                          } else {
+                            setDlgState(() {
+                              busy = false;
+                              isErr = true;
+                              msg = (b['message'] ?? 'Failed to send OTP').toString();
+                            });
+                          }
+                        } else {
+                          final res = await AuthHttp.post(
+                            Uri.parse('${ApiConfig.baseUrl}/api/auth/reset-password'),
+                            headers: {'Content-Type': 'application/json'},
+                            body: jsonEncode({
+                              'email': emailCtrl.text.trim(),
+                              'otp': otpCtrl.text.trim(),
+                              'newPassword': newPassCtrl.text,
+                            }),
+                          );
+                          final b = jsonDecode(res.body);
+                          if (res.statusCode == 200) {
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) {
+                              _emailController.text = emailCtrl.text.trim();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  backgroundColor: Color(0xFF15803D),
+                                  content: Text('Password reset successful! Sign in with your new password.'),
+                                ),
+                              );
+                            }
+                          } else {
+                            setDlgState(() {
+                              busy = false;
+                              isErr = true;
+                              msg = (b['message'] ?? 'Invalid OTP or password').toString();
+                            });
+                          }
+                        }
+                      } catch (_) {
+                        setDlgState(() {
+                          busy = false;
+                          isErr = true;
+                          msg = 'Cannot reach backend server.';
+                        });
+                      }
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white),
+              child: Text(otpSent ? 'Reset Password' : 'Send OTP'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -263,6 +406,15 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         validator: (v) => (v == null || v.length < 6) ? 'Minimum 6 characters' : null,
                       ),
+                      if (_isLoginMode)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _openForgotPasswordDialog,
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFFEA580C)),
+                            child: const Text('Forgot Password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
                       if (_errorText != null) ...[
                         const SizedBox(height: 14),
                         Container(

@@ -9,6 +9,7 @@ import 'order_chat_screen.dart';
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class OrderTimelineScreen extends StatefulWidget {
   final Map<String, dynamic> orderData;
@@ -105,8 +106,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
             backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFFEA580C),
             content: Text(
               newPct >= 75
-                  ? 'ðŸ”¥ $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
-                  : 'ðŸŽ¬ $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
+                  ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
+                  : '🎬 $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
             ),
           ),
         );
@@ -241,8 +242,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFFEA580C),
               content: Text(
                 newPct >= 75
-                    ? 'ðŸ”¥ $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
-                    : 'ðŸŽ¬ $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
+                    ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
+                    : '🎬 $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
               ),
             ),
           );
@@ -424,7 +425,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'â‚¹$price (100%)',
+                              '₹$price (100%)',
                               style: const TextStyle(color: Color(0xFF15803D), fontSize: 12.5, fontWeight: FontWeight.w900),
                             ),
                           ),
@@ -442,7 +443,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                             children: [
                               Icon(Icons.account_balance_wallet_rounded, size: 14, color: Color(0xFF0F766E)),
                               SizedBox(width: 5),
-                              Text('EditGo Wallet â€¢ Instant', style: TextStyle(color: Color(0xFF0F172A), fontSize: 12.5, fontWeight: FontWeight.w800)),
+                              Text('EditGo Wallet • Instant', style: TextStyle(color: Color(0xFF0F172A), fontSize: 12.5, fontWeight: FontWeight.w800)),
                             ],
                           ),
                         ],
@@ -499,7 +500,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF0F766E),
-            content: Text('Order #$orderNum cancelled â€¢ â‚¹$price refunded to your EditGo Wallet!'),
+            content: Text('Order #$orderNum cancelled • ₹$price refunded to your EditGo Wallet!'),
           ),
         );
         Navigator.pop(context);
@@ -551,7 +552,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
             backgroundColor: const Color(0xFF15803D),
             content: Text(
               assigned.isNotEmpty
-                  ? 'Assigned to $assigned â€¢ Waiting for acceptance (03:00)'
+                  ? 'Assigned to $assigned • Waiting for acceptance (03:00)'
                   : 'Order opened in Live Editor Marketplace Queue',
             ),
           ),
@@ -577,8 +578,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     final category = (_order['categoryName'] ?? 'Insta Reels').toString();
     final banner = (expiredEditor != null && expiredEditor.isNotEmpty)
         ? (endReason == 'REJECTED'
-            ? '$expiredEditor rejected your request â€” use another Editor ID'
-            : '$expiredEditor didn\'t respond in 3 mins â€” pick another online editor')
+            ? '$expiredEditor rejected your request — use another Editor ID'
+            : '$expiredEditor didn\'t respond in 3 mins — pick another online editor')
         : null;
     Navigator.push(
       context,
@@ -640,7 +641,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       step2Time = stage > 1 ? 'Done' : 'Waiting Accept';
     } else if (expiredEd.isNotEmpty) {
       step2Title = 'Request Expired ($expiredEd)';
-      step2Desc = '$expiredEd did not respond in 3 mins â€” choose another editor';
+      step2Desc = '$expiredEd did not respond in 3 mins — choose another editor';
       step2Time = 'Expired';
     } else {
       step2Title = 'Matching Verified Editor';
@@ -711,7 +712,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Order #$orderNum', style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('$category â€¢ $_status', style: const TextStyle(color: _accent, fontSize: 11.5, fontWeight: FontWeight.w700)),
+            Text('$category • $_status', style: const TextStyle(color: _accent, fontSize: 11.5, fontWeight: FontWeight.w700)),
           ],
         ),
         actions: [
@@ -776,12 +777,12 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     if (_isCancelled) {
       headerLabel = 'ORDER CANCELLED';
       displayText = 'Cancelled';
-      subLabel = 'Order #$orderNum was cancelled â€¢ $_status';
+      subLabel = 'Order #$orderNum was cancelled • $_status';
       cardIcon = Icons.cancel_rounded;
       gradientColors = const [Color(0xFF475569), Color(0xFF334155)];
     } else if (_isCompleted) {
       headerLabel = 'DELIVERED & APPROVED';
-      displayText = 'Completed âœ“';
+      displayText = 'Completed ✓';
       subLabel = 'Live DB Status: $_status';
       cardIcon = Icons.verified_rounded;
       gradientColors = const [Color(0xFF15803D), Color(0xFF166534)];
@@ -795,8 +796,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       headerLabel = 'WAITING FOR EDITOR ACCEPT (3M LIMIT)';
       displayText = _formatTimer(_acceptSecondsLeft);
       subLabel = editorName.isNotEmpty
-          ? '$editorName has ${_formatTimer(_acceptSecondsLeft)} to accept â€¢ ~$estMins mins edit SLA starts after accept'
-          : 'Waiting for editor accept â€¢ ~$estMins mins edit SLA starts after accept';
+          ? '$editorName has ${_formatTimer(_acceptSecondsLeft)} to accept • ~$estMins mins edit SLA starts after accept'
+          : 'Waiting for editor accept • ~$estMins mins edit SLA starts after accept';
       cardIcon = Icons.hourglass_top_rounded;
       gradientColors = const [Color(0xFFD97706), Color(0xFFB45309)];
     } else if (_isWaitingAcceptance) {
@@ -814,13 +815,13 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           ? _formatTimer(_acceptSecondsLeft)
           : ((expiredEd.isNotEmpty || isBroadcastExpired) ? 'Choose Editor' : '~$estMins mins SLA');
       subLabel = isBroadcastLive
-          ? 'Live popup sent to ALL On-Duty Editors â€¢ First to accept starts right away'
+          ? 'Live popup sent to ALL On-Duty Editors • First to accept starts right away'
           : (isBroadcastExpired
-              ? 'No online editor accepted within 3 mins â€” retry broadcast or pick an Editor'
+              ? 'No online editor accepted within 3 mins — retry broadcast or pick an Editor'
               : (expiredEd.isNotEmpty
                   ? (endReason == 'REJECTED'
-                      ? '$expiredEd rejected your order â€” please choose another Editor ID'
-                      : '$expiredEd didn\'t respond in 3 mins â€” pick another online editor')
+                      ? '$expiredEd rejected your order — please choose another Editor ID'
+                      : '$expiredEd didn\'t respond in 3 mins — pick another online editor')
                   : 'Timer starts automatically once an editor accepts'));
       cardIcon = isBroadcastLive
           ? Icons.podcasts_rounded
@@ -832,7 +833,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       headerLabel = 'ESTIMATED DELIVERY';
       displayText = _formatTimer(_remainingSeconds);
       subLabel = editorName.isNotEmpty
-          ? '$editorName accepted & editing live â€¢ $_status'
+          ? '$editorName accepted & editing live • $_status'
           : 'Live DB Status: $_status';
       cardIcon = Icons.bolt_rounded;
       gradientColors = const [Color(0xFFEA580C), Color(0xFFB45309)];
@@ -913,12 +914,12 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                       : (isBroadcastLive
                           ? 'Broadcasting live to ALL On-Duty Editors (${_formatTimer(_acceptSecondsLeft)} left)'
                           : (isBroadcastExpired
-                              ? '3-min broadcast ended with no accept â€” retry broadcast or pick an editor'
+                              ? '3-min broadcast ended with no accept — retry broadcast or pick an editor'
                               : (isExpiredState
                                   ? (endReason == 'REJECTED'
-                                      ? '$expiredEd rejected this order â€” please use another Editor ID'
-                                      : '$expiredEd didn\'t accept within 3 mins â€” Request Expired')
-                                  : 'Order is in Live Editor Queue â€” or pick a specific editor'))),
+                                      ? '$expiredEd rejected this order — please use another Editor ID'
+                                      : '$expiredEd didn\'t accept within 3 mins — Request Expired')
+                                  : 'Order is in Live Editor Queue — or pick a specific editor'))),
                   style: TextStyle(
                     color: isExpiredState ? const Color(0xFF991B1B) : const Color(0xFF92400E),
                     fontWeight: FontWeight.bold,
@@ -1059,7 +1060,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     Future<void> openRoomWithAction(String? action) async {
       if (action != null && orderNum.isNotEmpty) {
         try {
-          await http.post(
+          await AuthHttp.post(
             Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/$action'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
@@ -1125,12 +1126,12 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                   children: [
                     Text(
                       isEditorInvite
-                          ? 'ðŸ”´ ${_liveRequestedByName.isNotEmpty ? _liveRequestedByName : editorName} invited you to Live Stream!'
+                          ? '🔴 ${_liveRequestedByName.isNotEmpty ? _liveRequestedByName : editorName} invited you to Live Stream!'
                           : (isLive
-                              ? 'ðŸŸ¢ Live Stream Active Now!'
+                              ? '🟢 Live Stream Active Now!'
                               : (isMyRequest
-                                  ? 'â³ Waiting for $editorName to Accept Live...'
-                                  : 'ðŸ”´ Live Watch Party & Voice Notes')),
+                                  ? '⏳ Waiting for $editorName to Accept Live...'
+                                  : '🔴 Live Watch Party & Voice Notes')),
                       style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13.5),
                     ),
                     const SizedBox(height: 2),
@@ -1138,7 +1139,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                       isEditorInvite
                           ? 'Tap Accept & Start to watch and chat live together'
                           : (isLive
-                              ? 'Both Client & Editor connected â€” tap Join Live'
+                              ? 'Both Client & Editor connected — tap Join Live'
                               : 'Request editor to stream live or watch footage together'),
                       style: const TextStyle(color: _muted, fontSize: 11.5),
                     ),
@@ -1168,7 +1169,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                 OutlinedButton(
                   onPressed: () async {
                     try {
-                      await http.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/decline-live'));
+                      await AuthHttp.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/decline-live'));
                     } catch (_) {}
                     _refreshOrderFromBackend(silent: true);
                   },
@@ -1318,7 +1319,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 15)),
-                Text('Assigned Editor â€¢ #${_order['orderNumber']}', style: const TextStyle(color: _muted, fontSize: 12)),
+                Text('Assigned Editor • #${_order['orderNumber']}', style: const TextStyle(color: _muted, fontSize: 12)),
               ],
             ),
           ),
@@ -1352,8 +1353,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         children: [
           const Text('Order Details', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _ink)),
           const SizedBox(height: 12),
-          _detailRow(Icons.video_file_rounded, 'Source Clip', (_order['mainVideoFilename'] ?? 'â€”').toString()),
-          _detailRow(Icons.notes_rounded, 'Instructions', (_order['instructions'] ?? 'â€”').toString()),
+          _detailRow(Icons.video_file_rounded, 'Source Clip', (_order['mainVideoFilename'] ?? '—').toString()),
+          _detailRow(Icons.notes_rounded, 'Instructions', (_order['instructions'] ?? '—').toString()),
           if (voiceUrl.isNotEmpty) ...[
             const SizedBox(height: 6),
             Container(
@@ -1403,7 +1404,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               ),
             ),
           ],
-          _detailRow(Icons.payments_rounded, 'Total Price', 'â‚¹$price'),
+          _detailRow(Icons.payments_rounded, 'Total Price', '₹$price'),
           _detailRow(
             Icons.shield_rounded,
             'Escrow Status',
@@ -1506,7 +1507,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                   _isCompleted
                       ? (_order['deliveryNotes'] ?? 'Master HD approved & payment released.').toString()
                       : ((_order['paymentStatus'] ?? '').toString().toUpperCase() == 'DISPUTED'
-                          ? 'Escrow frozen in dispute â€” Admin reviewing your report.'
+                          ? 'Escrow frozen in dispute — Admin reviewing your report.'
                           : 'Watch preview, approve to unlock HD download (auto-approves in 24h).'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

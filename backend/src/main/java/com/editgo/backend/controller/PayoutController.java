@@ -1,14 +1,18 @@
 package com.editgo.backend.controller;
 
 import com.editgo.backend.model.Payout;
+import com.editgo.backend.model.Role;
+import com.editgo.backend.model.User;
 import com.editgo.backend.repository.PayoutRepository;
+import com.editgo.backend.repository.UserRepository;
 import com.editgo.backend.service.WalletService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -18,11 +22,31 @@ import java.util.Map;
 public class PayoutController {
 
     private final PayoutRepository payoutRepository;
+    private final UserRepository userRepository;
     private final WalletService walletService;
 
+    private boolean canAccessEditor(Authentication auth, String editorName) {
+        if (auth == null || !auth.isAuthenticated()) return false;
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (isAdmin) return true;
+        User caller = userRepository.findByEmail(auth.getName().toLowerCase()).orElse(null);
+        return caller != null
+                && caller.getRole() == Role.ROLE_EDITOR
+                && caller.getName() != null
+                && caller.getName().trim().equalsIgnoreCase(editorName.trim());
+    }
+
     @PostMapping("/withdraw")
-    public ResponseEntity<?> withdraw(@RequestBody Map<String, Object> request) {
-        String editorName = (String) request.getOrDefault("editorName", "Editor");
+    public ResponseEntity<?> withdraw(@RequestBody Map<String, Object> request, Authentication auth) {
+        String editorName = (String) request.getOrDefault("editorName", "");
+        if (auth == null || !auth.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication required"));
+        }
+        if (editorName.isBlank() || !canAccessEditor(auth, editorName)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "You can only withdraw from your own editor wallet."));
+        }
+
         Double amount = request.get("amount") instanceof Number ? ((Number) request.get("amount")).doubleValue() : 0.0;
         String upiId = (String) request.getOrDefault("upiId", "editor@upi");
 
@@ -55,7 +79,13 @@ public class PayoutController {
     }
 
     @GetMapping("/editor/{editorName}")
-    public ResponseEntity<List<Payout>> getEditorPayouts(@PathVariable String editorName) {
+    public ResponseEntity<?> getEditorPayouts(@PathVariable String editorName, Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication required"));
+        }
+        if (!canAccessEditor(auth, editorName)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied for this editor's payouts."));
+        }
         return ResponseEntity.ok(payoutRepository.findByEditorNameOrderByCreatedAtDesc(editorName));
     }
 }

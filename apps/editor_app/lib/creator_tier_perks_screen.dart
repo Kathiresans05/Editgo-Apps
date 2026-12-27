@@ -231,7 +231,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
-                                            '${widget.editorName} â€¢ Rating: $_rating â˜…',
+                                            '${widget.editorName} • Rating: $_rating ★',
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11.5, fontWeight: FontWeight.w600),
                                           ),
@@ -339,7 +339,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Perfectionist Streak (+â‚¹500 Bonus)',
+                                  'Perfectionist Streak (+₹500 Bonus)',
                                   style: TextStyle(color: Color(0xFF1F1619), fontSize: 13, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),
@@ -360,7 +360,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               elevation: 0,
                             ),
                             child: Text(
-                              _claimedPerfectionistBonus ? 'Claimed' : (perfectionistUnlocked ? 'Claim â‚¹500' : '$_zeroRevisionCompleted/10'),
+                              _claimedPerfectionistBonus ? 'Claimed' : (perfectionistUnlocked ? 'Claim ₹500' : '$_zeroRevisionCompleted/10'),
                               style: TextStyle(
                                 color: (!perfectionistUnlocked || _claimedPerfectionistBonus) ? const Color(0xFF8C7A7F) : Colors.white,
                                 fontSize: 11,
@@ -394,7 +394,7 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  '5-Star Legend (+â‚¹1,000 Bonus)',
+                                  '5-Star Legend (+₹1,000 Bonus)',
                                   style: TextStyle(color: Color(0xFF1F1619), fontSize: 13, fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 2),

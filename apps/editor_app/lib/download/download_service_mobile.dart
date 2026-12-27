@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import '../config/api_config.dart';
 import 'download_service_stub.dart';
+import '../services/auth_http.dart';
 
 class MobileDownloadServiceImpl implements DownloadServiceImpl {
   Future<Directory> _resolveDir() async {
@@ -25,7 +25,7 @@ class MobileDownloadServiceImpl implements DownloadServiceImpl {
   Future<String?> downloadUrl(String url, String filename) async {
     try {
       final resolved = ApiConfig.resolveUrl(url);
-      final response = await http.get(Uri.parse(resolved));
+      final response = await AuthHttp.get(Uri.parse(resolved));
       if (response.statusCode != 200) {
         return null;
       }

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import '../config/api_config.dart';
+import '../services/auth_http.dart';
 
 class AudioVoiceService {
   static final AudioRecorder _recorder = AudioRecorder();
@@ -59,7 +60,7 @@ class AudioVoiceService {
       request.files.add(
         http.MultipartFile.fromBytes('file', bytes, filename: fileName),
       );
-      final streamed = await request.send();
+      final streamed = await AuthHttp.sendMultipart(request);
       final response = await http.Response.fromStream(streamed);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

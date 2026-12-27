@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:typed_data';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> project;
@@ -63,7 +64,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
 
       request.files.add(multipartFile);
 
-      var streamedResponse = await request.send();
+      var streamedResponse = await AuthHttp.sendMultipart(request);
       var response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode == 200) {

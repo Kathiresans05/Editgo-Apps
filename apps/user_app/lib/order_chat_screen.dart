@@ -6,6 +6,7 @@ import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'live_sync_review_room_screen.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class OrderChatScreen extends StatefulWidget {
   final String orderNumber;
@@ -172,7 +173,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     _scrollToBottom();
 
     try {
-      await http.post(
+      await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -216,7 +217,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
       if (audioUrl != null && audioUrl.isNotEmpty) {
         final durLabel = '0:${sec.toString().padLeft(2, '0')}';
         try {
-          await http.post(
+          await AuthHttp.post(
             Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({

@@ -7,6 +7,7 @@ import 'editor_analytics_screen.dart';
 import 'creator_tier_perks_screen.dart';
 import 'editor_kyc_screen.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class EditorProfileScreen extends StatefulWidget {
   final String editorName;
@@ -72,7 +73,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
     try {
       final token = await EditorSessionStorage.read('jwt_token');
       if (_email.isEmpty && token != null && token.isNotEmpty) {
-        final meRes = await http.get(
+        final meRes = await AuthHttp.get(
           Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
           headers: {'Authorization': 'Bearer $token'},
         ).timeout(const Duration(seconds: 5));
@@ -133,7 +134,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
   Future<void> _toggleDuty(bool val) async {
     setState(() => _isOnDuty = val);
     try {
-      final res = await http.put(
+      final res = await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'isOnDuty': val}),
@@ -215,7 +216,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
     if (saved != true) return;
 
     try {
-      final res = await http.put(
+      final res = await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -505,7 +506,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
                               icon: Icons.star_rounded,
                               iconBg: const Color(0xFFFEF3C7),
                               iconFg: const Color(0xFFB45309),
-                              value: '$_rating â˜…',
+                              value: '$_rating ★',
                               label: 'Client Rating',
                               valueColor: const Color(0xFF92400E),
                             ),
@@ -603,7 +604,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Status: $_kycStatus â€¢ $_portfolioCount/5 videos uploaded${_isCertified ? " â€¢ Certified" : ""}',
+                                      'Status: $_kycStatus • $_portfolioCount/5 videos uploaded${_isCertified ? " • Certified" : ""}',
                                       style: const TextStyle(color: _muted, fontSize: 11.5),
                                     ),
                                   ],

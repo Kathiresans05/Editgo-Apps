@@ -11,6 +11,7 @@ import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'services/audio_voice_service.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class RapidStudioScreen extends StatefulWidget {
   final String categoryName;
@@ -372,7 +373,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           http.MultipartFile.fromBytes('file', fileBytes, filename: filename),
         );
 
-        final streamedResponse = await request.send();
+        final streamedResponse = await AuthHttp.sendMultipart(request);
         final response = await http.Response.fromStream(streamedResponse);
 
         if (response.statusCode == 200) {
@@ -435,7 +436,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           http.MultipartFile.fromBytes('file', fileBytes, filename: filename),
         );
 
-        var streamedResponse = await request.send();
+        var streamedResponse = await AuthHttp.sendMultipart(request);
         var response = await http.Response.fromStream(streamedResponse);
 
         if (response.statusCode == 200) {
@@ -626,7 +627,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                             const SizedBox(width: 4),
                             Text(
                               _walletLoaded
-                                  ? 'Wallet: â‚¹${_walletBalance.toInt()} â€¢ Escrow Protected'
+                                  ? 'Wallet: ₹${_walletBalance.toInt()} • Escrow Protected'
                                   : 'EditGo Escrow Protected',
                               style: TextStyle(
                                 color: (!_walletLoaded || _walletBalance >= _finalPrice) ? const Color(0xFF0F766E) : const Color(0xFFDC2626),
@@ -636,7 +637,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                             ),
                             if (_walletLoaded && _walletBalance < _finalPrice) ...[
                               const SizedBox(width: 4),
-                              const Text('â€¢ +Add', style: TextStyle(color: Color(0xFFEA580C), fontSize: 10.5, fontWeight: FontWeight.w900)),
+                              const Text('• +Add', style: TextStyle(color: Color(0xFFEA580C), fontSize: 10.5, fontWeight: FontWeight.w900)),
                             ],
                           ],
                         ),
@@ -797,7 +798,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
-                      'STUDIO RATE â€¢ â‚¹$_minPriceâ€“â‚¹$_maxPrice',
+                      'STUDIO RATE • ₹$_minPrice–₹$_maxPrice',
                       style: TextStyle(color: vis.titleColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.3),
                     ),
                   ),
@@ -810,7 +811,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Max length $maxLabel â€¢ Live sync & 4K export',
+                    'Max length $maxLabel • Live sync & 4K export',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: vis.subColor, fontSize: 12, fontWeight: FontWeight.w700),
@@ -915,7 +916,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Studio Rate: â‚¹$_minPriceâ€“â‚¹$_maxPrice â€¢ Max $maxLimitLabel',
+                  'Studio Rate: ₹$_minPrice–₹$_maxPrice • Max $maxLimitLabel',
                   style: TextStyle(color: Colors.orange.shade900, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -998,7 +999,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         const SizedBox(height: 14),
         const Text('Tap to Upload Main Clip', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 15.5)),
         const SizedBox(height: 5),
-        Text('Auto-priced â‚¹$_minPriceâ€“â‚¹$_maxPrice â€¢ Up to $maxLabel', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5, fontWeight: FontWeight.w600)),
+        Text('Auto-priced ₹$_minPrice–₹$_maxPrice • Up to $maxLabel', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -1046,7 +1047,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                       style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13.5),
                     ),
                     Text(
-                      'Length: ${_formatDuration(_videoDuration)} â€¢ Auto-priced: â‚¹$_finalPrice (â‚¹$_minPriceâ€“â‚¹$_maxPrice)',
+                      'Length: ${_formatDuration(_videoDuration)} • Auto-priced: ₹$_finalPrice (₹$_minPrice–₹$_maxPrice)',
                       style: TextStyle(color: Colors.green.shade700, fontSize: 11.5, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -1336,7 +1337,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Recording ${_formatDuration(_recordedSecondsTemp)} â€” Tap to Stop & Save',
+                  'Recording ${_formatDuration(_recordedSecondsTemp)} — Tap to Stop & Save',
                   style: const TextStyle(color: Colors.red, fontSize: 13, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -1496,7 +1497,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         if (_discount > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text('Coupon discount active: â‚¹$_discount OFF', style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+            child: Text('Coupon discount active: ₹$_discount OFF', style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
           ),
       ],
     );
@@ -1743,7 +1744,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     if (code.isEmpty) return;
 
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/promos/validate'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'code': code}),
@@ -1886,7 +1887,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Order Total', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
-                            Text('â‚¹$_finalPrice', style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5, fontWeight: FontWeight.w800)),
+                            Text('₹$_finalPrice', style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5, fontWeight: FontWeight.w800)),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -1894,7 +1895,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Wallet Balance Used', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
-                            Text('- â‚¹${_walletBalance.toInt()}', style: const TextStyle(color: Color(0xFF15803D), fontSize: 13, fontWeight: FontWeight.w800)),
+                            Text('- ₹${_walletBalance.toInt()}', style: const TextStyle(color: Color(0xFF15803D), fontSize: 13, fontWeight: FontWeight.w800)),
                           ],
                         ),
                         const Padding(
@@ -1905,7 +1906,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Payable Now', style: TextStyle(color: Color(0xFF0F172A), fontSize: 14, fontWeight: FontWeight.w900)),
-                            Text('â‚¹$exactAmt', style: const TextStyle(color: Color(0xFFEA580C), fontSize: 18, fontWeight: FontWeight.w900)),
+                            Text('₹$exactAmt', style: const TextStyle(color: Color(0xFFEA580C), fontSize: 18, fontWeight: FontWeight.w900)),
                           ],
                         ),
                       ],
@@ -1925,7 +1926,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                       final isSelected = parsedAmt == amt;
                       return ChoiceChip(
                         label: Text(
-                          isExact ? 'Exact â‚¹$amt' : '+â‚¹$amt Wallet',
+                          isExact ? 'Exact ₹$amt' : '+₹$amt Wallet',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
@@ -1943,7 +1944,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     }).toList(),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Amount (â‚¹)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                  const Text('Amount (₹)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
                   const SizedBox(height: 6),
                   TextField(
                     controller: amtCtrl,
@@ -1951,7 +1952,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     onChanged: (_) => setModalState(() {}),
                     style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     decoration: InputDecoration(
-                      prefixText: 'â‚¹ ',
+                      prefixText: '₹ ',
                       prefixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
                       filled: true,
                       fillColor: const Color(0xFFF8FAFC),
@@ -2014,7 +2015,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     backgroundColor: const Color(0xFFDC2626),
-                                    content: Text('Minimum payable amount for this order is â‚¹$exactAmt.'),
+                                    content: Text('Minimum payable amount for this order is ₹$exactAmt.'),
                                   ),
                                 );
                                 return;
@@ -2023,7 +2024,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                               try {
                                 const storage = FlutterSecureStorage();
                                 final email = await storage.read(key: 'user_email') ?? '';
-                                final res = await http.post(
+                                final res = await AuthHttp.post(
                                   Uri.parse('${ApiConfig.baseUrl}/api/wallet/topup'),
                                   headers: {'Content-Type': 'application/json'},
                                   body: jsonEncode({'email': email, 'amount': amt, 'method': method}),
@@ -2047,7 +2048,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                             },
                       icon: const Icon(Icons.lock_rounded, size: 18, color: Colors.white),
                       label: Text(
-                        adding ? 'Securing Payment...' : 'Pay â‚¹$displayPay & Place Order',
+                        adding ? 'Securing Payment...' : 'Pay ₹$displayPay & Place Order',
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
@@ -2085,13 +2086,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       _isSubmittingOrder = true;
     });
 
-    _showToast('Holding â‚¹$_finalPrice in EditGo Escrow...', icon: Icons.shield_rounded);
+    _showToast('Holding ₹$_finalPrice in EditGo Escrow...', icon: Icons.shield_rounded);
 
     try {
       const storage = FlutterSecureStorage();
       final customerName = await storage.read(key: 'user_name') ?? 'Client';
       final customerEmail = await storage.read(key: 'user_email') ?? '';
-      final response = await http.post(
+      final response = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -2124,7 +2125,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           setState(() {
             _walletBalance = max(0.0, _walletBalance - _finalPrice);
           });
-          _showToast('â‚¹$_finalPrice held safely in EditGo Escrow!', icon: Icons.verified_user_rounded);
+          _showToast('₹$_finalPrice held safely in EditGo Escrow!', icon: Icons.verified_user_rounded);
           navigator.push(
             MaterialPageRoute(
               builder: (context) => OrderTimelineScreen(orderData: orderData),

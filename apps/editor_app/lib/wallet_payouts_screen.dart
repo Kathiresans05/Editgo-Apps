@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'web_download_helper.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class WalletPayoutsScreen extends StatefulWidget {
   final String editorName;
@@ -72,8 +72,8 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
     try {
       final encoded = Uri.encodeComponent(widget.editorName);
       final responses = await Future.wait([
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encoded')).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encoded')).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encoded')).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encoded')).timeout(const Duration(seconds: 6)),
       ]);
       final res = responses[0];
       final wRes = responses[1];
@@ -130,7 +130,7 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
 
     setState(() => _isWithdrawing = true);
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/payouts/withdraw'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -173,7 +173,7 @@ class _WalletPayoutsScreenState extends State<WalletPayoutsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'â‚¹${amount.toStringAsFixed(0)} transferred directly to your UPI ID:',
+                    '₹${amount.toStringAsFixed(0)} transferred directly to your UPI ID:',
                     style: const TextStyle(color: Color(0xFF5C4D52), fontSize: 13),
                   ),
                   const SizedBox(height: 8),
@@ -426,7 +426,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
       combinedLedger.add({
         'type': 'EARNING',
         'title': 'Order #${o['orderNumber'] ?? ''}',
-        'subtitle': '${o['categoryName'] ?? 'Video Edit'} â€¢ Delivered',
+        'subtitle': '${o['categoryName'] ?? 'Video Edit'} • Delivered',
         'ref': 'ORD-${o['orderNumber'] ?? ''}',
         'amount': price,
         'date': (o['deliveredAt'] ?? o['createdAt'] ?? 'Settled').toString(),
@@ -475,7 +475,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
                         ),
                       ),
 
-                    // 1. Hero Balance Card (Matching Wine Crimson Theme â€” Zero Mock Data!)
+                    // 1. Hero Balance Card (Matching Wine Crimson Theme — Zero Mock Data!)
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
@@ -522,7 +522,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
                             textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
-                                'â‚¹${_currentBalance.toStringAsFixed(0)}',
+                                '₹${_currentBalance.toStringAsFixed(0)}',
                                 style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 32, fontWeight: FontWeight.w900),
                               ),
                               const SizedBox(width: 4),
@@ -541,7 +541,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
                                     const Text('Pending in Active / Review', style: TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.5)),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'â‚¹${pendingPipelineTotal.toStringAsFixed(0)}',
+                                      '₹${pendingPipelineTotal.toStringAsFixed(0)}',
                                       style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15, fontWeight: FontWeight.w800),
                                     ),
                                   ],
@@ -556,7 +556,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
                                     const Text('Total Lifetime Earned', style: TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.5)),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'â‚¹${grossCompleted.toStringAsFixed(0)}',
+                                      '₹${grossCompleted.toStringAsFixed(0)}',
                                       style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15, fontWeight: FontWeight.w800),
                                     ),
                                   ],
@@ -641,13 +641,13 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
 
                           Row(
                             children: [
-                              _buildQuickAmountChip('â‚¹100', 100),
+                              _buildQuickAmountChip('₹100', 100),
                               const SizedBox(width: 6),
-                              _buildQuickAmountChip('â‚¹300', 300),
+                              _buildQuickAmountChip('₹300', 300),
                               const SizedBox(width: 6),
-                              _buildQuickAmountChip('â‚¹500', 500),
+                              _buildQuickAmountChip('₹500', 500),
                               const SizedBox(width: 6),
-                              _buildQuickAmountChip('Max (â‚¹${_currentBalance.toInt()})', _currentBalance),
+                              _buildQuickAmountChip('Max (₹${_currentBalance.toInt()})', _currentBalance),
                             ],
                           ),
 
@@ -926,7 +926,7 @@ Available Balance: INR ${_currentBalance.toStringAsFixed(2)}
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${amount > 0 ? '+' : '-'}â‚¹${amount.abs().toStringAsFixed(0)}',
+                '${amount > 0 ? '+' : '-'}₹${amount.abs().toStringAsFixed(0)}',
                 style: TextStyle(
                   color: isWithdrawal ? const Color(0xFF9F1239) : const Color(0xFF881337),
                   fontSize: 14.5,

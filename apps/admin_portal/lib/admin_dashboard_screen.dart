@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'admin_auth_screen.dart';
 import 'session/admin_session.dart';
 import 'upload/image_upload_helper.dart';
 import 'player/video_player_widget.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final String token;
@@ -76,13 +76,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
     try {
       final responses = await Future.wait([
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/overview'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/editors'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/users'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/payouts'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/promos'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
-        http.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/services'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/overview'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders')).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/editors'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/users'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/payouts'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/promos'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
+        AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/admin/services'), headers: _authHeaders).timeout(const Duration(seconds: 6)),
       ]);
 
       if (responses[0].statusCode == 401 || responses[0].statusCode == 403) {
@@ -138,7 +138,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _reassignOrder(String orderNumber, String editorName) async {
     try {
-      final res = await http.patch(
+      final res = await AuthHttp.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/orders/$orderNumber/assign'),
         headers: _authHeaders,
         body: jsonEncode({'editorName': editorName}),
@@ -154,7 +154,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _updateOrderStatus(String orderNumber, String newStatus) async {
     try {
-      final res = await http.patch(
+      final res = await AuthHttp.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/status?status=$newStatus'),
         headers: _authHeaders,
       );
@@ -169,7 +169,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _resolveDispute(String orderNumber, String decision, String note) async {
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/orders/$orderNumber/resolve-dispute'),
         headers: _authHeaders,
         body: jsonEncode({'decision': decision, 'note': note}),
@@ -190,7 +190,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _toggleEditorDuty(String editorName, bool nextOnline) async {
     try {
-      final res = await http.put(
+      final res = await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(editorName)}/duty'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'isOnDuty': nextOnline}),
@@ -236,7 +236,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     if (saved != true) return;
     try {
-      await http.put(
+      await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(name)}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -321,7 +321,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             controller: minCtrl,
                             keyboardType: TextInputType.number,
                             onChanged: (_) => setDlgState(() {}),
-                            decoration: const InputDecoration(labelText: 'Start Price (â‚¹ Min)'),
+                            decoration: const InputDecoration(labelText: 'Start Price (₹ Min)'),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -330,7 +330,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             controller: maxCtrl,
                             keyboardType: TextInputType.number,
                             onChanged: (_) => setDlgState(() {}),
-                            decoration: const InputDecoration(labelText: 'End Price (â‚¹ Max)'),
+                            decoration: const InputDecoration(labelText: 'End Price (₹ Max)'),
                           ),
                         ),
                       ],
@@ -463,7 +463,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         border: Border.all(color: const Color(0xFFA7F3D0)),
                       ),
                       child: Text(
-                        'Preview: â‚¹$pMin â€“ â‚¹$pMax â€¢ Max ${maxM}m limit',
+                        'Preview: ₹$pMin – ₹$pMax • Max ${maxM}m limit',
                         style: const TextStyle(fontSize: 11.5, color: Color(0xFF065F46), fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -503,12 +503,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     try {
       final res = isEdit
-          ? await http.put(
+          ? await AuthHttp.put(
               Uri.parse('${ApiConfig.baseUrl}/api/admin/services/$id'),
               headers: _authHeaders,
               body: jsonEncode(payload),
             )
-          : await http.post(
+          : await AuthHttp.post(
               Uri.parse('${ApiConfig.baseUrl}/api/admin/services'),
               headers: _authHeaders,
               body: jsonEncode(payload),
@@ -549,7 +549,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
     if (ok != true) return;
     try {
-      final res = await http.delete(Uri.parse('${ApiConfig.baseUrl}/api/admin/services/$id'), headers: _authHeaders);
+      final res = await AuthHttp.delete(Uri.parse('${ApiConfig.baseUrl}/api/admin/services/$id'), headers: _authHeaders);
       if (res.statusCode == 200 && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(backgroundColor: const Color(0xFF15803D), content: Text('$title removed.')),
@@ -567,7 +567,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final id = (svc['id'] as num).toInt();
     final nextActive = !(svc['isActive'] == true);
     try {
-      await http.put(
+      await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/services/$id'),
         headers: _authHeaders,
         body: jsonEncode({'isActive': nextActive}),
@@ -590,9 +590,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             TextField(controller: codeCtrl, decoration: const InputDecoration(labelText: 'Promo Code (e.g. REEL75)')),
             const SizedBox(height: 10),
-            TextField(controller: discCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount (â‚¹)')),
+            TextField(controller: discCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Discount (₹)')),
             const SizedBox(height: 10),
-            TextField(controller: minCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min Order Amount (â‚¹)')),
+            TextField(controller: minCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min Order Amount (₹)')),
           ],
         ),
         actions: [
@@ -608,7 +608,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     if (created != true || codeCtrl.text.trim().isEmpty) return;
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/promos'),
         headers: _authHeaders,
         body: jsonEncode({
@@ -628,7 +628,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _togglePromo(int promoId) async {
     try {
-      await http.patch(
+      await AuthHttp.patch(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/promos/$promoId/toggle'),
         headers: _authHeaders,
       );
@@ -655,7 +655,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
     if (updated == null || updated.isEmpty) return;
     try {
-      final res = await http.put(
+      final res = await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: _authHeaders,
         body: jsonEncode({'name': updated}),
@@ -673,7 +673,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 'CREATED':
         return (label: 'Finding Editor', bg: const Color(0xFFFEF3C7), fg: const Color(0xFFB45309), icon: Icons.radar_rounded);
       case 'ASSIGNED':
-        return (label: 'Assigned â€¢ Waiting Accept', bg: const Color(0xFFFFEDD5), fg: const Color(0xFFC2410C), icon: Icons.person_pin_rounded);
+        return (label: 'Assigned • Waiting Accept', bg: const Color(0xFFFFEDD5), fg: const Color(0xFFC2410C), icon: Icons.person_pin_rounded);
       case 'IN_PROGRESS':
         return (label: 'Editing In Progress', bg: const Color(0xFFDBEAFE), fg: const Color(0xFF1D4ED8), icon: Icons.movie_edit);
       case 'DRAFT_SUBMITTED':
@@ -691,12 +691,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   String _formatDate(dynamic raw) {
-    if (raw == null) return 'â€”';
+    if (raw == null) return '—';
     final dt = DateTime.tryParse(raw.toString());
     if (dt == null) return raw.toString();
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
-    return '${dt.day}/${dt.month}/${dt.year} â€¢ $hh:$mm';
+    return '${dt.day}/${dt.month}/${dt.year} • $hh:$mm';
   }
 
   void _openOrderDetailsDialog(Map<String, dynamic> o) {
@@ -714,7 +714,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ? (customerEmail.isNotEmpty ? '$customerName ($customerEmail)' : customerName)
         : (customerEmail.isNotEmpty ? customerEmail : 'Legacy Demo Order');
     final instructions = (o['instructions'] ?? 'No instructions provided').toString();
-    final file = (o['mainVideoFilename'] ?? 'â€”').toString();
+    final file = (o['mainVideoFilename'] ?? '—').toString();
     final deliveryNotes = (o['deliveryNotes'] ?? '').toString().trim();
     final revNotes = (o['revisionNotes'] ?? '').toString().trim();
     final feedback = (o['reviewFeedback'] ?? '').toString().trim();
@@ -729,7 +729,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Icon(meta.icon, color: meta.fg, size: 22),
             const SizedBox(width: 8),
             Expanded(child: Text('Order #$num', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-            Text('â‚¹$price', style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: 17)),
+            Text('₹$price', style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: 17)),
           ],
         ),
         content: SizedBox(
@@ -745,7 +745,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   child: Text(meta.label, style: TextStyle(color: meta.fg, fontSize: 11.5, fontWeight: FontWeight.bold)),
                 ),
                 const SizedBox(height: 12),
-                _detailRow('Category & Clip', '$cat â€¢ ${dur}s clip â€¢ Target ${eta}m'),
+                _detailRow('Category & Clip', '$cat • ${dur}s clip • Target ${eta}m'),
                 _detailRow('Client', customerDisplay),
                 _detailRow('Assigned Editor', editor),
                 _detailRow('Source File', file),
@@ -770,12 +770,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(height: 10),
                   const Text('Client Rating & Review', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
                   const SizedBox(height: 4),
-                  Text('${rating ?? 5} â˜… â€” $feedback', style: const TextStyle(fontSize: 12.5, color: Color(0xFF111827))),
+                  Text('${rating ?? 5} ★ — $feedback', style: const TextStyle(fontSize: 12.5, color: Color(0xFF111827))),
                 ],
                 const Divider(height: 18),
                 _detailRow('Escrow Status', (o['paymentStatus'] ?? 'PAID_HELD').toString()),
-                if (o['platformFee'] != null) _detailRow('Platform Fee (10%)', 'â‚¹${o['platformFee']}'),
-                if (o['editorNetAmount'] != null) _detailRow('Editor Net Payout', 'â‚¹${o['editorNetAmount']}'),
+                if (o['platformFee'] != null) _detailRow('Platform Fee (10%)', '₹${o['platformFee']}'),
+                if (o['editorNetAmount'] != null) _detailRow('Editor Net Payout', '₹${o['editorNetAmount']}'),
                 if ((o['disputeReason'] ?? '').toString().trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -808,7 +808,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _resolveDispute(num, 'REFUND_CLIENT', 'Admin refunded client dispute');
               },
               icon: const Icon(Icons.replay_rounded, size: 16),
-              label: Text('Refund â‚¹$price to Client'),
+              label: Text('Refund ₹$price to Client'),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F766E), foregroundColor: Colors.white),
             ),
             ElevatedButton.icon(
@@ -863,7 +863,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'EditGo Admin â€¢ ${tabs[_selectedIndex]}',
+                    'EditGo Admin • ${tabs[_selectedIndex]}',
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
@@ -881,7 +881,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      '$_adminName â€¢ Live DB',
+                      '$_adminName • Live DB',
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white),
                     ),
                   ),
@@ -1057,14 +1057,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              _kpiTile('Admin Escrow Pool (Held)', 'â‚¹$escrowHeldTotal', 'Safe hold â€¢ Released only on client approve', Icons.shield_rounded, const Color(0xFF0F766E)),
-              _kpiTile('Platform Commission (10%)', 'â‚¹$platformCommission', 'Completed revenue: â‚¹$completedRev', Icons.account_balance_rounded, const Color(0xFF15803D)),
-              _kpiTile('Escrow Disputes', disputedCount, 'Refunded total: â‚¹$refundedTotal', Icons.gavel_rounded, const Color(0xFFDC2626)),
-              _kpiTile('Live Orders', totalOrders, '$activeOrders active â€¢ Pipeline â‚¹$totalOrderValue', Icons.receipt_long_rounded, const Color(0xFFEA580C)),
+              _kpiTile('Admin Escrow Pool (Held)', '₹$escrowHeldTotal', 'Safe hold • Released only on client approve', Icons.shield_rounded, const Color(0xFF0F766E)),
+              _kpiTile('Platform Commission (10%)', '₹$platformCommission', 'Completed revenue: ₹$completedRev', Icons.account_balance_rounded, const Color(0xFF15803D)),
+              _kpiTile('Escrow Disputes', disputedCount, 'Refunded total: ₹$refundedTotal', Icons.gavel_rounded, const Color(0xFFDC2626)),
+              _kpiTile('Live Orders', totalOrders, '$activeOrders active • Pipeline ₹$totalOrderValue', Icons.receipt_long_rounded, const Color(0xFFEA580C)),
               _kpiTile('Verified Editors', '$onlineEditors / $totalEditors', 'Online & ready now', Icons.movie_filter_rounded, const Color(0xFF1B4D3E)),
               _kpiTile('Pending KYC Reviews', '${_overview['pendingKycEditors'] ?? 0}', 'Aadhaar + Photo + 5 Videos waiting', Icons.verified_user_rounded, const Color(0xFFB45309)),
               _kpiTile('Registered Accounts', totalUsers, 'Clients + Editors + Admins', Icons.group_rounded, const Color(0xFF7C3AED)),
-              _kpiTile('Total Payouts Settled', 'â‚¹$totalPayouts', '${_payouts.length} IMPS transactions', Icons.account_balance_wallet_rounded, const Color(0xFF0F172A)),
+              _kpiTile('Total Payouts Settled', '₹$totalPayouts', '${_payouts.length} IMPS transactions', Icons.account_balance_wallet_rounded, const Color(0xFF0F172A)),
               _kpiTile('Active Promos', activePromos, '${_promos.length} total codes in DB', Icons.local_offer_rounded, const Color(0xFFD97706)),
             ],
           ),
@@ -1075,7 +1075,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               const Text('RECENT LIVE ORDERS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563), letterSpacing: 0.6)),
               TextButton(
                 onPressed: () => setState(() => _selectedIndex = 1),
-                child: const Text('Manage All Orders â†’', style: TextStyle(color: Color(0xFF1B4D3E), fontWeight: FontWeight.bold)),
+                child: const Text('Manage All Orders →', style: TextStyle(color: Color(0xFF1B4D3E), fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -1311,7 +1311,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('â‚¹$price', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Color(0xFF15803D))),
+                  Text('₹$price', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Color(0xFF15803D))),
                 ],
               ),
               const SizedBox(height: 10),
@@ -1432,7 +1432,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final res = await http.put(
+      final res = await AuthHttp.put(
         Uri.parse('${ApiConfig.baseUrl}/api/admin/editors/$editorId/kyc-verify'),
         headers: _authHeaders,
         body: jsonEncode({
@@ -1487,7 +1487,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               const Icon(Icons.verified_user_rounded, color: Color(0xFF1B4D3E)),
               const SizedBox(width: 8),
               Expanded(
-                child: Text('KYC Verification â€¢ $name', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text('KYC Verification • $name', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
               IconButton(
                 icon: const Icon(Icons.close_rounded),
@@ -1521,8 +1521,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('$name â€¢ ${ed['specialty'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
-                              Text('KYC Status: $kycStatus â€¢ Software: ${ed['software'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF4B5563))),
+                              Text('$name • ${ed['specialty'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                              Text('KYC Status: $kycStatus • Software: ${ed['software'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF4B5563))),
                             ],
                           ),
                         ),
@@ -1557,7 +1557,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const Text('3. Optional Editor Certificate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                   const SizedBox(height: 6),
                   if (certUrl.isEmpty)
-                    const Text('No certificate uploaded (Optional â€” Editor can still be approved as VERIFIED PRO).', style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)))
+                    const Text('No certificate uploaded (Optional — Editor can still be approved as VERIFIED PRO).', style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)))
                   else ...[
                     if (!certUrl.toLowerCase().endsWith('.pdf'))
                       ClipRRect(
@@ -1612,7 +1612,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                           children: [
                                             Row(
                                               children: [
-                                                Text('$name â€¢ Sample #${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                                Text('$name • Sample #${idx + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                                                 const Spacer(),
                                                 IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(vCtx)),
                                               ],
@@ -1796,7 +1796,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${ed['badge'] ?? 'PRO'} â€¢ â˜… ${ed['rating'] ?? 5.0} â€¢ Videos: $vidCount/5 â€¢ Aadhaar: ${hasAadhaar ? "Uploaded" : "Missing"}${hasCert ? " â€¢ Certificate Attached" : ""}',
+                                  '${ed['badge'] ?? 'PRO'} • ★ ${ed['rating'] ?? 5.0} • Videos: $vidCount/5 • Aadhaar: ${hasAadhaar ? "Uploaded" : "Missing"}${hasCert ? " • Certificate Attached" : ""}',
                                   style: const TextStyle(fontSize: 12, color: Color(0xFF4B5563)),
                                 ),
                               ],
@@ -1865,7 +1865,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ),
               title: Text((u['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('${u['email'] ?? ''} â€¢ Wallet: â‚¹${((u['walletBalance'] is num) ? (u['walletBalance'] as num).toInt() : 0)}', style: const TextStyle(fontSize: 12)),
+              subtitle: Text('${u['email'] ?? ''} • Wallet: ₹${((u['walletBalance'] is num) ? (u['walletBalance'] as num).toInt() : 0)}', style: const TextStyle(fontSize: 12)),
               trailing: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -1909,7 +1909,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Upload PNG/JPG images, add new categories & manage pricing â€” syncs live to User App Home (Top 9) & View All.',
+                      'Upload PNG/JPG images, add new categories & manage pricing — syncs live to User App Home (Top 9) & View All.',
                       style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
                     ),
                   ],
@@ -2008,7 +2008,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            'â‚¹${minP.toInt()} â€“ â‚¹${maxP.toInt()} â€¢ Max $maxMinsLabel â€¢ ETA ${eta.toInt()}m',
+                            '₹${minP.toInt()} – ₹${maxP.toInt()} • Max $maxMinsLabel • ETA ${eta.toInt()}m',
                             style: const TextStyle(fontSize: 12.5, color: Color(0xFF4B5563), fontWeight: FontWeight.w500),
                           ),
                           const SizedBox(height: 4),
@@ -2066,7 +2066,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Set Startâ€“End price and max upload duration (mins). User orders auto-calculate price strictly by uploaded video length.',
+            'Set Start–End price and max upload duration (mins). User orders auto-calculate price strictly by uploaded video length.',
             style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
           ),
           const SizedBox(height: 10),
@@ -2097,7 +2097,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(8)),
                       child: Text(
-                        'â‚¹${minP.toInt()} â€“ â‚¹${maxP.toInt()}',
+                        '₹${minP.toInt()} – ₹${maxP.toInt()}',
                         style: const TextStyle(color: Color(0xFF065F46), fontWeight: FontWeight.bold, fontSize: 11.5),
                       ),
                     ),
@@ -2115,7 +2115,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    '1m clip â†’ â‚¹$oneMinQuote â€¢ Max $maxMinsLabel â†’ â‚¹${maxP.toInt()} â€¢ ETA ${eta.toInt()}m',
+                    '1m clip → ₹$oneMinQuote • Max $maxMinsLabel → ₹${maxP.toInt()} • ETA ${eta.toInt()}m',
                     style: const TextStyle(fontSize: 12, color: Color(0xFF4B5563)),
                   ),
                 ),
@@ -2158,8 +2158,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE5E7EB))),
               child: ListTile(
-                title: Text('${p['code']} â€¢ Flat â‚¹${p['discountAmount']} OFF', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Min Order: â‚¹${p['minOrderAmount']}'),
+                title: Text('${p['code']} • Flat ₹${p['discountAmount']} OFF', style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('Min Order: ₹${p['minOrderAmount']}'),
                 trailing: Switch(
                   value: active,
                   activeThumbColor: const Color(0xFF16A34A),
@@ -2180,8 +2180,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE5E7EB))),
                   child: ListTile(
                     leading: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF15803D)),
-                    title: Text('${pay['editorName']} â€¢ â‚¹${pay['amount']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('${pay['upiId']} â€¢ Ref: ${pay['bankReference'] ?? pay['transactionRef']}'),
+                    title: Text('${pay['editorName']} • ₹${pay['amount']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('${pay['upiId']} • Ref: ${pay['bankReference'] ?? pay['transactionRef']}'),
                     trailing: Text((pay['status'] ?? 'SETTLED').toString(), style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: 11)),
                   ),
                 )),
@@ -2218,7 +2218,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: const Color(0xFFD1FAE5), borderRadius: BorderRadius.circular(6)),
-                        child: const Text('ROLE_ADMIN â€¢ FULL ACCESS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                        child: const Text('ROLE_ADMIN • FULL ACCESS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
                       ),
                     ],
                   ),

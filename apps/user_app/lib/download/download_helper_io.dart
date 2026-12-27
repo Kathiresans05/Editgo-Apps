@@ -1,12 +1,12 @@
 import 'dart:io';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import '../config/api_config.dart';
+import '../services/auth_http.dart';
 
 Future<void> downloadUrlImpl(String url, String filename) async {
   try {
     final resolved = ApiConfig.resolveUrl(url);
-    final res = await http.get(Uri.parse(resolved));
+    final res = await AuthHttp.get(Uri.parse(resolved));
     if (res.statusCode != 200) return;
 
     Directory? targetDir;

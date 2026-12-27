@@ -6,6 +6,7 @@ import 'player/video_player_widget.dart';
 import 'session/session_storage.dart';
 import 'upload/web_upload_helper.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class EditorKycScreen extends StatefulWidget {
   final String editorName;
@@ -231,7 +232,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/kyc'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -336,7 +337,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                           style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
                         ),
                         Text(
-                          '${widget.editorName} â€¢ Verification Onboarding',
+                          '${widget.editorName} • Verification Onboarding',
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -393,7 +394,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                         _buildSectionCard(
                           stepNum: '1',
                           title: 'Profile Photo / Selfie',
-                          subtitle: 'Required â€¢ Clear face photo shown to clients on User Dashboard.',
+                          subtitle: 'Required • Clear face photo shown to clients on User Dashboard.',
                           isRequired: true,
                           isCompleted: _profilePhotoUrl != null,
                           child: Row(
@@ -453,7 +454,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                         _buildSectionCard(
                           stepNum: '2',
                           title: 'Aadhaar Card Verification',
-                          subtitle: 'Required â€¢ Upload Aadhaar Card image or PDF for Admin KYC verification.',
+                          subtitle: 'Required • Upload Aadhaar Card image or PDF for Admin KYC verification.',
                           isRequired: true,
                           isCompleted: _aadhaarDocUrl != null,
                           child: Column(
@@ -522,7 +523,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                         _buildSectionCard(
                           stepNum: '3',
                           title: 'Editor Certificate (Optional)',
-                          subtitle: 'Optional â€¢ Have an editing certificate or studio credential? Upload to earn the Certified Editor badge after Admin review.',
+                          subtitle: 'Optional • Have an editing certificate or studio credential? Upload to earn the Certified Editor badge after Admin review.',
                           isRequired: false,
                           isCompleted: _certificateDocUrl != null,
                           child: Column(
@@ -586,7 +587,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                         _buildSectionCard(
                           stepNum: '4',
                           title: '5 Edited Sample Videos (${_portfolioVideos.length}/5)',
-                          subtitle: 'Required â€¢ Upload 5 real edited videos showcasing your skills. Admin & Clients will preview these.',
+                          subtitle: 'Required • Upload 5 real edited videos showcasing your skills. Admin & Clients will preview these.',
                           isRequired: true,
                           isCompleted: _portfolioVideos.length >= 5,
                           child: Column(
@@ -659,7 +660,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
                                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                 : const Icon(Icons.verified_user_rounded, size: 20),
                             label: Text(
-                              isApproved ? 'Update KYC & Portfolio' : 'Submit KYC for Admin Verification â†’',
+                              isApproved ? 'Update KYC & Portfolio' : 'Submit KYC for Admin Verification →',
                               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
                             ),
                             style: ElevatedButton.styleFrom(
@@ -697,14 +698,14 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
       borderCol = const Color(0xFFA7F3D0);
       titleCol = const Color(0xFF065F46);
       icon = Icons.verified_rounded;
-      title = _isCertified ? 'KYC Approved â€¢ Certified Editor Badge Active' : 'KYC Approved â€¢ Verified Pro Active';
+      title = _isCertified ? 'KYC Approved • Certified Editor Badge Active' : 'KYC Approved • Verified Pro Active';
       desc = 'Your profile photo, Aadhaar KYC, and ${_portfolioVideos.length} portfolio videos are live on the User Dashboard.';
     } else if (isPending) {
       bg = const Color(0xFFFFFBEB);
       borderCol = const Color(0xFFFDE68A);
       titleCol = const Color(0xFF92400E);
       icon = Icons.hourglass_top_rounded;
-      title = 'KYC Submitted â€¢ Waiting for Admin Verification';
+      title = 'KYC Submitted • Waiting for Admin Verification';
       desc = 'Admin is reviewing your Photo, Aadhaar Card, ${_certificateDocUrl != null ? "Certificate, " : ""}and ${_portfolioVideos.length} sample videos. Once approved, you will appear in the User Dashboard & can Go Online.';
     } else if (isRejected) {
       bg = const Color(0xFFFEF2F2);

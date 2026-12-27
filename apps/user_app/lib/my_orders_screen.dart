@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'order_timeline_screen.dart';
 import 'draft_review_screen.dart';
@@ -10,6 +9,7 @@ import 'order_chat_screen.dart';
 import 'rapid_studio_screen.dart';
 import 'services/realtime_ws_service.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class MyOrdersScreen extends StatefulWidget {
   final bool embeddedInTab;
@@ -62,8 +62,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                 backgroundColor: pct >= 75 ? const Color(0xFF15803D) : const Color(0xFFEA580C),
                 content: Text(
                   pct >= 75
-                      ? 'ðŸ”¥ #$ordNum hit $pct% Preview! Watch Party unlocked â€” tap to play & confirm.'
-                      : 'ðŸŽ¬ #$ordNum: $ed completed $pct% milestone â€¢ ETA reduced to ~${eta}m',
+                      ? '🔥 #$ordNum hit $pct% Preview! Watch Party unlocked — tap to play & confirm.'
+                      : '🎬 #$ordNum: $ed completed $pct% milestone • ETA reduced to ~${eta}m',
                 ),
               ),
             );
@@ -91,7 +91,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
       final url = savedEmail.isNotEmpty
           ? '${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(savedEmail)}'
           : '${ApiConfig.baseUrl}/api/orders';
-      final res = await http.get(Uri.parse(url));
+      final res = await AuthHttp.get(Uri.parse(url));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         if (mounted) {
@@ -582,7 +582,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'â‚¹$price',
+                                '₹$price',
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w900,
@@ -668,7 +668,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                                       const SizedBox(width: 7),
                                       Expanded(
                                         child: Text(
-                                          'Live Watch Party unlocks at 75% ($progressPct% done â€¢ ~${etaMins}m ETA)',
+                                          'Live Watch Party unlocks at 75% ($progressPct% done • ~${etaMins}m ETA)',
                                           style: const TextStyle(color: Color(0xFF475569), fontSize: 11.2, fontWeight: FontWeight.w700),
                                         ),
                                       ),
@@ -724,7 +724,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                                   const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
-                                      'ðŸ”´ $progressPct% Ready â€¢ Play & Confirm in Live Watch Party',
+                                      '🔴 $progressPct% Ready • Play & Confirm in Live Watch Party',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -771,7 +771,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                             const SizedBox(width: 9),
                             Expanded(
                               child: Text(
-                                'â‚¹$price Credited Back to EditGo Wallet',
+                                '₹$price Credited Back to EditGo Wallet',
                                 style: const TextStyle(color: Color(0xFF065F46), fontSize: 12, fontWeight: FontWeight.w800),
                               ),
                             ),

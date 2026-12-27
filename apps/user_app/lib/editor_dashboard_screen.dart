@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'order_chat_screen.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class EditorDashboardScreen extends StatefulWidget {
   final String editorName;
@@ -56,7 +56,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
 
   Future<void> _fetchEditorOrders() async {
     try {
-      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/${widget.editorName}'));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/${widget.editorName}'));
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         if (mounted) {
@@ -104,7 +104,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
     });
 
     try {
-      await http.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/accept'));
+      await AuthHttp.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/accept'));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -124,7 +124,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
     });
 
     try {
-      await http.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/reject'));
+      await AuthHttp.post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/reject'));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -207,7 +207,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                     onPressed: () async {
                       Navigator.pop(ctx);
                       try {
-                        await http.post(
+                        await AuthHttp.post(
                           Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/deliver'),
                           headers: {'Content-Type': 'application/json'},
                           body: jsonEncode({
@@ -217,7 +217,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                         );
 
                         // Also send message to chat
-                        await http.post(
+                        await AuthHttp.post(
                           Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNumber/messages'),
                           headers: {'Content-Type': 'application/json'},
                           body: jsonEncode({
@@ -292,7 +292,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                   children: [
                     Container(width: 6, height: 6, decoration: BoxDecoration(color: _isOnDuty ? Colors.green : Colors.grey, shape: BoxShape.circle)),
                     const SizedBox(width: 4),
-                    Text(_isOnDuty ? 'Online â€¢ Accepting Orders' : 'Offline â€¢ Busy', style: TextStyle(color: _isOnDuty ? Colors.green : Colors.grey, fontSize: 11)),
+                    Text(_isOnDuty ? 'Online • Accepting Orders' : 'Offline • Busy', style: TextStyle(color: _isOnDuty ? Colors.green : Colors.grey, fontSize: 11)),
                   ],
                 ),
               ],
@@ -422,7 +422,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Category: ' + (alert['categoryName'] ?? 'Reel'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                      Text('Payout: â‚¹${alert['totalPrice'] ?? '189'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text('Payout: ₹${alert['totalPrice'] ?? '189'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14)),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -528,11 +528,11 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                       ),
                     ],
                   ),
-                  Text('â‚¹${order['totalPrice'] ?? '189'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14)),
+                  Text('₹${order['totalPrice'] ?? '189'}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 14)),
                 ],
               ),
               const SizedBox(height: 8),
-              Text('${'Category: ' + (order['categoryName'] ?? 'Reel')} â€¢ ${order['videoDurationSeconds'] ?? 30}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+              Text('${'Category: ' + (order['categoryName'] ?? 'Reel')} • ${order['videoDurationSeconds'] ?? 30}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
               const SizedBox(height: 4),
               Text('Customer Instructions: ' + (order['instructions'] ?? 'Dynamic cuts, upbeat bgm'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
 
@@ -604,7 +604,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen> with Sing
                           children: [
                             const Icon(Icons.star, color: Colors.amber, size: 16),
                             const SizedBox(width: 4),
-                            Text('${order['rating'] ?? 5}.0 Stars â€¢ Completed', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
+                            Text('${order['rating'] ?? 5}.0 Stars • Completed', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 12)),
                           ],
                         ),
                       ),

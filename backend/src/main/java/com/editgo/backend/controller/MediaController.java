@@ -22,6 +22,11 @@ public class MediaController {
     private final MediaService mediaService;
     private static final long STREAM_CHUNK_SIZE = 2 * 1024 * 1024;
 
+    @GetMapping("/storage-info")
+    public ResponseEntity<Map<String, Object>> storageInfo() {
+        return ResponseEntity.ok(mediaService.getStorageInfo());
+    }
+
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> uploadFile(@RequestParam("file") MultipartFile file) {
         try {
@@ -44,7 +49,7 @@ public class MediaController {
     @GetMapping("/image/{fileName:.+}")
     public ResponseEntity<Resource> serveImage(@PathVariable String fileName) {
         Resource resource = mediaService.loadFileAsResource(fileName);
-        MediaType mediaType = MediaTypeFactory.getMediaType(resource)
+        MediaType mediaType = MediaTypeFactory.getMediaType(fileName)
                 .orElse(MediaType.IMAGE_JPEG);
         return ResponseEntity.ok()
                 .contentType(mediaType)
@@ -57,10 +62,42 @@ public class MediaController {
     public ResponseEntity<Resource> streamVideo(
             @PathVariable String fileName,
             @RequestHeader HttpHeaders headers) throws IOException {
-        Resource resource = mediaService.loadFileAsResource(fileName);
-        MediaType mediaType = MediaTypeFactory.getMediaType(resource)
+        MediaType mediaType = MediaTypeFactory.getMediaType(fileName)
                 .orElse(MediaType.parseMediaType("video/mp4"));
 
+        var s3InfoOpt = mediaService.headS3Object(fileName);
+        if (s3InfoOpt.isPresent()) {
+            long contentLength = s3InfoOpt.get().contentLength();
+            if (s3InfoOpt.get().contentType() != null && !s3InfoOpt.get().contentType().isBlank()) {
+                try {
+                    mediaType = MediaType.parseMediaType(s3InfoOpt.get().contentType());
+                } catch (Exception ignored) {}
+            }
+            List<HttpRange> ranges = headers.getRange();
+            if (ranges.isEmpty()) {
+                Resource full = mediaService.loadFileAsResource(fileName);
+                return ResponseEntity.ok()
+                        .contentType(mediaType)
+                        .contentLength(contentLength)
+                        .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                        .body(full);
+            }
+            HttpRange range = ranges.get(0);
+            long start = range.getRangeStart(contentLength);
+            long requestedEnd = range.getRangeEnd(contentLength);
+            long end = Math.min(requestedEnd, Math.min(contentLength - 1, start + STREAM_CHUNK_SIZE - 1));
+            byte[] chunk = mediaService.readS3Range(fileName, start, end);
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                    .contentType(mediaType)
+                    .contentLength(chunk.length)
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                    .body(new ByteArrayResource(chunk));
+        }
+
+        Resource resource = mediaService.loadFileAsResource(fileName);
         long contentLength = resource.contentLength();
         List<HttpRange> ranges = headers.getRange();
 

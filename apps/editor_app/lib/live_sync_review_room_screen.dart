@@ -10,6 +10,7 @@ import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'upload/web_upload_helper.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class LiveSyncReviewRoomScreen extends StatefulWidget {
   final Map<String, dynamic> order;
@@ -208,7 +209,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
           setState(() {
             _reactions.add(_ReactionParticle(
               id: rxId,
-              emoji: (rawRx['emoji'] ?? 'ðŸ”¥').toString(),
+              emoji: (rawRx['emoji'] ?? '🔥').toString(),
               xRatio: 0.2 + (Random().nextDouble() * 0.6),
             ));
           });
@@ -281,7 +282,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     _scrollChatToBottom();
 
     try {
-      await http.post(
+      await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -310,7 +311,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     final int reqSeq = _localActionSeq;
     try {
-      final res = await http.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room'));
+      final res = await AuthHttp.get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room'));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (mounted && data is Map) {
@@ -385,7 +386,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                   _seenReactionIds.add(rxId);
                   _reactions.add(_ReactionParticle(
                     id: rxId,
-                    emoji: (rx['emoji'] ?? 'ðŸ”¥').toString(),
+                    emoji: (rx['emoji'] ?? '🔥').toString(),
                     xRatio: 0.2 + (Random().nextDouble() * 0.6),
                   ));
                   addedNewRx = true;
@@ -407,7 +408,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
   Future<void> _updatePlayheadBackend() async {
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
-      await http.post(
+      await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/playhead'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -422,7 +423,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
   Future<void> _sendLiveAction(String action) async {
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
-      final res = await http.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/$action'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -477,7 +478,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     });
 
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
-    http.post(
+    AuthHttp.post(
       Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/reaction'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
@@ -553,7 +554,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     });
 
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
-    http.put(
+    AuthHttp.put(
       Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes/${vn['id']}/resolve'),
     ).catchError((_) => http.Response("", 500));
   }
@@ -648,7 +649,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Pin Voice Note', style: TextStyle(color: Color(0xFF241914), fontSize: 16, fontWeight: FontWeight.bold)),
-                Text('$timecode â€¢ ${duration}s real mic audio', style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 12)),
+                Text('$timecode • ${duration}s real mic audio', style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 12)),
               ],
             ),
           ],
@@ -709,7 +710,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               Navigator.pop(ctx);
 
               try {
-                final res = await http.post(
+                final res = await AuthHttp.post(
                   Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room/voice-notes'),
                   headers: {'Content-Type': 'application/json'},
                   body: jsonEncode({
@@ -743,7 +744,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               messenger.showSnackBar(
                 SnackBar(
                   backgroundColor: const Color(0xFF881337),
-                  content: Text('ðŸŽ™ï¸ Voice note pinned to timestamp $timecode!'),
+                  content: Text('🎙️ Voice note pinned to timestamp $timecode!'),
                 ),
               );
             },
@@ -768,7 +769,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: const Color(0xFFD95D24),
-        content: Text('ðŸŽ® Playhead control transferred to ${_controllerRole == "EDITOR" ? "Editor" : "Client"}'),
+        content: Text('🎮 Playhead control transferred to ${_controllerRole == "EDITOR" ? "Editor" : "Client"}'),
       ),
     );
   }
@@ -848,7 +849,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                           ],
                         ),
                         Text(
-                          '${_ws.isConnected.value ? 'WS Live' : 'Syncing'} â€¢ ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Client")}',
+                          '${_ws.isConnected.value ? 'WS Live' : 'Syncing'} • ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Client")}',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.5),
                         ),
@@ -1135,7 +1136,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
       final stored = uploaded['storedName'].toString();
       final downloadUrl = '${ApiConfig.baseUrl}/api/media/download/$stored';
       final orderNum = (widget.order['orderNumber'] ?? '').toString();
-      final deliverRes = await http.post(
+      final deliverRes = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/deliver'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -1488,11 +1489,11 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
   Widget _buildReactionBar({required bool isDesktop}) {
     final emojis = [
-      {'emoji': 'ðŸ”¥', 'label': 'Fire'},
-      {'emoji': 'ðŸ‘', 'label': 'Perfect'},
-      {'emoji': 'âœ‚ï¸', 'label': 'Cut Here'},
-      {'emoji': 'âš¡', 'label': 'Transition'},
-      {'emoji': 'ðŸŽ¨', 'label': 'Color'},
+      {'emoji': '🔥', 'label': 'Fire'},
+      {'emoji': '👏', 'label': 'Perfect'},
+      {'emoji': '✂️', 'label': 'Cut Here'},
+      {'emoji': '⚡', 'label': 'Transition'},
+      {'emoji': '🎨', 'label': 'Color'},
     ];
 
     return Container(
@@ -1899,7 +1900,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$sender â€¢ ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
+                  '$sender • ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
                   style: TextStyle(
                     color: isMe ? const Color(0xFFFFE4E6) : const Color(0xFF881337),
                     fontSize: 9.5,

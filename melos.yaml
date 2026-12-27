@@ -1,0 +1,9 @@
+name: editgo_workspace
+
+packages:
+  - apps/*
+  - packages/*
+
+command:
+  bootstrap:
+    usePubspecOverrides: true

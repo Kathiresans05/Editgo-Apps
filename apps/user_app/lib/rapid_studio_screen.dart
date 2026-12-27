@@ -1,0 +1,2162 @@
+import 'package:file_picker/file_picker.dart';
+import 'online_editors_screen.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'order_timeline_screen.dart';
+import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:math';
+import 'player/video_player_controller.dart';
+import 'player/video_player_widget.dart';
+import 'services/audio_voice_service.dart';
+
+class RapidStudioScreen extends StatefulWidget {
+  final String categoryName;
+  final int basePrice;
+  final int? minPrice;
+  final int? maxPrice;
+  final int? maxDurationSeconds;
+  final Map<String, dynamic>? initialEditor;
+  final String? initialPromoCode;
+
+  const RapidStudioScreen({
+    super.key,
+    required this.categoryName,
+    required this.basePrice,
+    this.minPrice,
+    this.maxPrice,
+    this.maxDurationSeconds,
+    this.initialEditor,
+    this.initialPromoCode,
+  });
+
+  @override
+  State<RapidStudioScreen> createState() => _RapidStudioScreenState();
+}
+
+class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProviderStateMixin {
+  bool _isUploading = false;
+  bool _isVideoUploaded = false;
+  double _uploadProgress = 0.0;
+  String? _uploadedFilename;
+  String? _uploadedOriginalName;
+  int _uploadedFileSize = 0;
+
+  late final LiveVideoController _mainVideoController;
+  late final LiveVideoController _refVideoController;
+  bool _mainIsPlaying = false;
+  int _mainCurrentSec = 0;
+
+  // Real Voice Instruction Recording & Playback
+  bool _isRecordingVoice = false;
+  bool _isUploadingVoice = false;
+  bool _isPlayingVoice = false;
+  int _voiceDurationSeconds = 0;
+  int _recordedSecondsTemp = 0;
+  Timer? _voiceTimer;
+  String? _voiceInstructionUrl;
+
+  // Optional Reference Video upload OR URL link
+  bool _isRefUploading = false;
+  bool _isRefUploaded = false;
+  String? _refStoredFilename;
+  String? _refOriginalName;
+  final TextEditingController _referenceLinkController = TextEditingController();
+  final TextEditingController _instructionsController = TextEditingController();
+  
+  // Admin-Controlled Pricing & Video Length Limit
+  late int _minPrice;
+  late int _maxPrice;
+  late int _maxDurationSeconds;
+  String? _limitErrorText;
+
+  // Dynamic Pricing & ETA
+  int _videoDuration = 0; // seconds
+  int _finalPrice = 0;
+  int _etaMins = 15;
+  double _walletBalance = 0.0;
+  bool _walletLoaded = false;
+
+  // Editor Assignment Options
+  String _assignmentMode = 'AUTO'; // 'AUTO' or 'CUSTOMER_CHOSEN'
+  Map<String, dynamic>? _selectedEditor;
+
+  List<Map<String, dynamic>> _onlineEditors = [];
+
+  late AnimationController _waveformController;
+
+  Future<void> _fetchLiveEditors() async {
+    try {
+      final res = await http
+          .get(Uri.parse('http://localhost:8080/api/editors'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() {
+            _onlineEditors = data.map((e) => Map<String, dynamic>.from(e)).toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _fetchAdminCategoryPricing() async {
+    try {
+      final res = await http
+          .get(Uri.parse('http://localhost:8080/api/services'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final List<dynamic> list = jsonDecode(res.body);
+        for (final raw in list) {
+          final m = Map<String, dynamic>.from(raw);
+          if ((m['title'] ?? '').toString().toLowerCase() == widget.categoryName.toLowerCase()) {
+            if (!mounted) return;
+            setState(() {
+              _minPrice = ((m['minPrice'] ?? m['basePrice'] ?? _minPrice) as num).toInt();
+              _maxPrice = ((m['maxPrice'] ?? _maxPrice) as num).toInt();
+              _maxDurationSeconds = max(15, ((m['maxDurationSeconds'] ?? _maxDurationSeconds) as num).toInt());
+              _etaMins = ((m['etaMinutes'] ?? _etaMins) as num).toInt();
+              if (_isVideoUploaded && _videoDuration > 0) {
+                _finalPrice = _calculateAdminPrice(_videoDuration);
+              } else {
+                _finalPrice = max(1, _minPrice - _discount);
+              }
+            });
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  int _calculateAdminPrice(int durationSeconds) {
+    if (_maxDurationSeconds <= 0) return max(1, _minPrice - _discount);
+    final clamped = durationSeconds.clamp(0, _maxDurationSeconds);
+    final scaled = _minPrice + ((_maxPrice - _minPrice) * (clamped / _maxDurationSeconds));
+    return max(1, scaled.round() - _discount);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _minPrice = widget.minPrice ?? widget.basePrice;
+    _maxPrice = widget.maxPrice ?? max(_minPrice + 40, _minPrice * 2);
+    _maxDurationSeconds = max(15, widget.maxDurationSeconds ?? 180);
+    _finalPrice = _minPrice;
+    if (widget.initialEditor != null) {
+      _selectedEditor = widget.initialEditor;
+      _assignmentMode = 'CUSTOMER_CHOSEN';
+    }
+    if (widget.initialPromoCode != null && widget.initialPromoCode!.trim().isNotEmpty) {
+      _promoController.text = widget.initialPromoCode!.trim();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _validatePromoCode();
+      });
+    }
+    _fetchAdminCategoryPricing();
+    _fetchLiveEditors();
+    _fetchWalletBalance();
+    _mainVideoController = LiveVideoController(
+      onDurationKnown: (durSec) {
+        if (!mounted || durSec <= 0) return;
+        if (durSec > _maxDurationSeconds) {
+          final maxLabel = _formatDuration(_maxDurationSeconds);
+          final actualLabel = _formatDuration(durSec);
+          setState(() {
+            _isVideoUploaded = false;
+            _uploadedFilename = null;
+            _uploadedOriginalName = null;
+            _videoDuration = 0;
+            _mainCurrentSec = 0;
+            _mainIsPlaying = false;
+            _finalPrice = max(1, _minPrice - _discount);
+            _limitErrorText =
+                'Uploaded clip is $actualLabel, but ${widget.categoryName} allows max $maxLabel (${_maxDurationSeconds ~/ 60} mins). Please upload a shorter clip.';
+          });
+          _showToast(
+            'Max $maxLabel allowed for ${widget.categoryName}!',
+            isError: true,
+            icon: Icons.timer_off_rounded,
+          );
+          return;
+        }
+        setState(() {
+          _limitErrorText = null;
+          _videoDuration = durSec;
+          _finalPrice = _calculateAdminPrice(durSec);
+          _etaMins = max(10, 15 + (_videoDuration ~/ 15));
+        });
+      },
+      onTimeChanged: (sec) {
+        if (!mounted) return;
+        if (_mainCurrentSec != sec) {
+          setState(() => _mainCurrentSec = sec);
+        }
+      },
+      onPlayStateChanged: (playing) {
+        if (!mounted) return;
+        if (_mainIsPlaying != playing) {
+          setState(() => _mainIsPlaying = playing);
+        }
+      },
+    );
+    _refVideoController = LiveVideoController();
+    _waveformController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _voiceTimer?.cancel();
+    AudioVoiceService.cancelRecording();
+    AudioVoiceService.stop();
+    _waveformController.dispose();
+    _referenceLinkController.dispose();
+    _instructionsController.dispose();
+    _promoController.dispose();
+    super.dispose();
+  }
+
+  void _showToast(String message, {bool isError = false, IconData? icon}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        duration: const Duration(seconds: 2),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        content: Center(
+          heightFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: isError ? const Color(0xFFDC2626) : const Color(0xFF1F2937),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon ?? (isError ? Icons.error_outline_rounded : Icons.check_circle_rounded),
+                  color: isError ? Colors.white : const Color(0xFF4ADE80),
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    message,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleVoiceRecording() async {
+    if (_isUploadingVoice) return;
+
+    if (!_isRecordingVoice) {
+      AudioVoiceService.stop();
+      setState(() => _isPlayingVoice = false);
+      final started = await AudioVoiceService.startRecording();
+      if (!mounted) return;
+      if (!started) {
+        _showToast('Allow mic permission in browser to record.', isError: true, icon: Icons.mic_off_rounded);
+        return;
+      }
+      _voiceTimer?.cancel();
+      setState(() {
+        _isRecordingVoice = true;
+        _recordedSecondsTemp = 0;
+      });
+      _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_isRecordingVoice) return;
+        setState(() => _recordedSecondsTemp++);
+      });
+    } else {
+      _voiceTimer?.cancel();
+      final durationSec = max(1, _recordedSecondsTemp);
+      setState(() {
+        _isRecordingVoice = false;
+        _isUploadingVoice = true;
+      });
+
+      final uploadedUrl = await AudioVoiceService.stopAndUploadRecording();
+      if (!mounted) return;
+
+      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+        setState(() {
+          _voiceInstructionUrl = uploadedUrl;
+          _voiceDurationSeconds = durationSec;
+          _isUploadingVoice = false;
+        });
+        _showToast('Voice brief attached (${durationSec}s)', icon: Icons.mic_rounded);
+      } else {
+        setState(() => _isUploadingVoice = false);
+        _showToast('Could not capture audio. Try again.', isError: true, icon: Icons.mic_off_rounded);
+      }
+    }
+  }
+
+  void _togglePlayRecordedVoice() {
+    if (_voiceInstructionUrl == null || _voiceInstructionUrl!.isEmpty) return;
+    if (_isPlayingVoice) {
+      AudioVoiceService.stop();
+      setState(() => _isPlayingVoice = false);
+    } else {
+      setState(() => _isPlayingVoice = true);
+      AudioVoiceService.speakOrPlay(
+        text: '',
+        audioUrl: _voiceInstructionUrl,
+        onEnded: () {
+          if (mounted) {
+            setState(() => _isPlayingVoice = false);
+          }
+        },
+      );
+    }
+  }
+
+  void _clearRecordedVoice() {
+    AudioVoiceService.stop();
+    setState(() {
+      _isPlayingVoice = false;
+      _voiceInstructionUrl = null;
+      _voiceDurationSeconds = 0;
+    });
+  }
+
+  Future<void> _pickAndUploadReferenceVideo() async {
+    try {
+      final List<PlatformFile> files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['mp4', 'mov', 'avi', 'mkv', 'webm'],
+      );
+
+      if (files.isNotEmpty) {
+        final file = files.first;
+        final filename = file.name;
+        final fileBytes = await file.readAsBytes();
+
+        setState(() {
+          _isRefUploading = true;
+          _refOriginalName = filename;
+        });
+
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse('http://localhost:8080/api/media/upload'),
+        );
+        request.files.add(
+          http.MultipartFile.fromBytes('file', fileBytes, filename: filename),
+        );
+
+        final streamedResponse = await request.send();
+        final response = await http.Response.fromStream(streamedResponse);
+
+        if (response.statusCode == 200) {
+          final resData = jsonDecode(response.body);
+          final storedName = (resData['storedName'] ?? filename).toString();
+          if (mounted) {
+            setState(() {
+              _isRefUploading = false;
+              _isRefUploaded = true;
+              _refStoredFilename = storedName;
+              _referenceLinkController.text = 'http://localhost:8080/api/media/download/$storedName';
+            });
+            _showToast('Reference clip attached');
+          }
+        } else {
+          if (mounted) {
+            setState(() => _isRefUploading = false);
+            _showToast('Reference upload failed (HTTP ${response.statusCode})', isError: true);
+          }
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isRefUploading = false);
+        _showToast('Cannot reach studio server. Please retry.', isError: true);
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadRealVideo() async {
+    try {
+      final List<PlatformFile> files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['mp4', 'mov', 'avi', 'mkv', 'webm'],
+      );
+
+      if (files.isNotEmpty) {
+        final file = files.first;
+        final filename = file.name;
+        final fileBytes = await file.readAsBytes();
+        final fileSize = (await file.length()) ?? fileBytes.length;
+
+        setState(() {
+          _isUploading = true;
+          _uploadProgress = 0.1;
+          _uploadedFilename = filename;
+          _uploadedOriginalName = filename;
+          _uploadedFileSize = fileSize;
+          _mainCurrentSec = 0;
+          _mainIsPlaying = false;
+        });
+
+        // Upload to Spring Boot Media API
+        var request = http.MultipartRequest(
+          'POST',
+          Uri.parse('http://localhost:8080/api/media/upload'),
+        );
+
+        request.files.add(
+          http.MultipartFile.fromBytes('file', fileBytes, filename: filename),
+        );
+
+        var streamedResponse = await request.send();
+        var response = await http.Response.fromStream(streamedResponse);
+
+        if (response.statusCode == 200) {
+          final resData = jsonDecode(response.body);
+          setState(() {
+            _isUploading = false;
+            _isVideoUploaded = true;
+            _limitErrorText = null;
+            _uploadedFilename = resData['storedName'] ?? filename;
+            // Provisional estimate until <video> metadata fires onDurationKnown with exact seconds
+            final estSec = max(10, min(_maxDurationSeconds, (_uploadedFileSize ~/ 500000) + 15));
+            _videoDuration = estSec;
+            _finalPrice = _calculateAdminPrice(estSec);
+            _etaMins = max(10, 15 + (_videoDuration ~/ 15));
+          });
+          if (mounted) {
+            _showToast('Video ready to preview');
+          }
+        } else {
+          _showUploadError('Upload failed (HTTP ${response.statusCode}). Please retry.');
+        }
+      }
+    } catch (e) {
+      _showUploadError('Cannot reach studio server right now.');
+    }
+  }
+
+  void _showUploadError(String message) {
+    if (!mounted) return;
+    setState(() {
+      _isUploading = false;
+      _isVideoUploaded = false;
+      _uploadedFilename = null;
+    });
+    _showToast(message, isError: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F5F9),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Rapid Studio',
+              style: TextStyle(
+                color: Color(0xFF0F172A),
+                fontWeight: FontWeight.w900,
+                fontSize: 17.5,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEDD5),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                widget.categoryName,
+                style: const TextStyle(
+                  color: Color(0xFFC2410C),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(left: 16, right: 16, top: 14, bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeroStyleBanner(),
+                  const SizedBox(height: 18),
+
+                  _claySectionCard(
+                    stepNumber: 1,
+                    title: 'Upload Main Footage',
+                    accentColors: const [Color(0xFFFB923C), Color(0xFFEA580C)],
+                    child: _buildUploadDropzone(),
+                  ),
+
+                  const SizedBox(height: 16),
+                  _claySectionCard(
+                    stepNumber: 2,
+                    title: 'Reference Style (Optional)',
+                    accentColors: const [Color(0xFF38BDF8), Color(0xFF0284C7)],
+                    child: _buildSecondaryUpload(),
+                  ),
+
+                  const SizedBox(height: 16),
+                  _claySectionCard(
+                    stepNumber: 3,
+                    title: 'Editing Instructions & Voice',
+                    accentColors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                    child: _buildInstructions(),
+                  ),
+
+                  const SizedBox(height: 16),
+                  _claySectionCard(
+                    stepNumber: 4,
+                    title: 'Editor Assignment Mode',
+                    accentColors: const [Color(0xFFA855F7), Color(0xFF7E22CE)],
+                    child: _buildEditorAssignmentSection(),
+                  ),
+
+                  const SizedBox(height: 16),
+                  _claySectionCard(
+                    stepNumber: 5,
+                    title: 'Apply Promo Code',
+                    accentColors: const [Color(0xFF34D399), Color(0xFF059669)],
+                    child: _buildPromoCode(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      // 3D Elevated Floating Checkout Dock
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+              blurRadius: 20,
+              offset: const Offset(0, -6),
+            )
+          ],
+        ),
+        child: SafeArea(
+          child: Align(
+            alignment: centerAlignment,
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Total Studio Estimate', style: TextStyle(color: Color(0xFF64748B), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Text('\u20B9$_finalPrice', style: const TextStyle(color: Color(0xFF0F172A), fontSize: 25, fontWeight: FontWeight.w900)),
+                          if (_isVideoUploaded) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF7ED),
+                                border: Border.all(color: const Color(0xFFFED7AA)),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text('~${_etaMins}m ETA', style: const TextStyle(color: Color(0xFFC2410C), fontSize: 10.5, fontWeight: FontWeight.w800)),
+                            ),
+                          ]
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      GestureDetector(
+                        onTap: () => _showAddMoneyCheckoutModal(neededAmount: max(100, (_finalPrice - _walletBalance).ceil())),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.shield_rounded, size: 12, color: Color(0xFF0F766E)),
+                            const SizedBox(width: 4),
+                            Text(
+                              _walletLoaded
+                                  ? 'Wallet: ₹${_walletBalance.toInt()} • Escrow Protected'
+                                  : 'EditGo Escrow Protected',
+                              style: TextStyle(
+                                color: (!_walletLoaded || _walletBalance >= _finalPrice) ? const Color(0xFF0F766E) : const Color(0xFFDC2626),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (_walletLoaded && _walletBalance < _finalPrice) ...[
+                              const SizedBox(width: 4),
+                              const Text('• +Add', style: TextStyle(color: Color(0xFFEA580C), fontSize: 10.5, fontWeight: FontWeight.w900)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: (_isVideoUploaded && !_isSubmittingOrder)
+                          ? const LinearGradient(colors: [Color(0xFFFB923C), Color(0xFFEA580C)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                          : null,
+                      color: (_isVideoUploaded && !_isSubmittingOrder) ? null : const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: (_isVideoUploaded && !_isSubmittingOrder)
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFEA580C).withValues(alpha: 0.36),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: ElevatedButton(
+                      onPressed: (_isVideoUploaded && !_isSubmittingOrder) ? () => _handlePlaceOrder() : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        disabledBackgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: const Color(0xFF94A3B8),
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 0,
+                      ),
+                      child: _isSubmittingOrder
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('Place Order', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                                SizedBox(width: 6),
+                                Icon(Icons.arrow_forward_rounded, size: 18),
+                              ],
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Alignment get centerAlignment => Alignment.center;
+
+  ({String asset, Color studioBg, Color titleColor, Color subColor, Color chipBg}) _heroVisual() {
+    final t = widget.categoryName.toLowerCase();
+    if (t.contains('reel')) {
+      return (asset: 'assets/images/cat_reels.jpg', studioBg: const Color(0xFFF9C80E), titleColor: const Color(0xFF5D1049), subColor: const Color(0xFF78350F), chipBg: Colors.white.withValues(alpha: 0.72));
+    }
+    if (t.contains('short')) {
+      return (asset: 'assets/images/cat_shorts.jpg', studioBg: const Color(0xFFFCE2BE), titleColor: const Color(0xFF00695C), subColor: const Color(0xFF9A3412), chipBg: Colors.white.withValues(alpha: 0.80));
+    }
+    if (t.contains('cinema')) {
+      return (asset: 'assets/images/cat_cinematic.jpg', studioBg: const Color(0xFF00ACA6), titleColor: Colors.white, subColor: const Color(0xFFCCFBF1), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('wedding')) {
+      return (asset: 'assets/images/cat_wedding.jpg', studioBg: const Color(0xFFF4B4CE), titleColor: Colors.white, subColor: const Color(0xFFFFF1F2), chipBg: Colors.black.withValues(alpha: 0.20));
+    }
+    if (t.contains('podcast')) {
+      return (asset: 'assets/images/cat_podcasts.jpg', studioBg: const Color(0xFF2CB5E8), titleColor: Colors.white, subColor: const Color(0xFFE0F2FE), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('slow')) {
+      return (asset: 'assets/images/cat_slowmo.jpg', studioBg: const Color(0xFFF39C12), titleColor: Colors.white, subColor: const Color(0xFFFEF3C7), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('thumb')) {
+      return (asset: 'assets/images/cat_thumbnails.jpg', studioBg: const Color(0xFF6326DC), titleColor: Colors.white, subColor: const Color(0xFFEDE9FE), chipBg: Colors.black.withValues(alpha: 0.24));
+    }
+    if (t.contains('poster')) {
+      return (asset: 'assets/images/cat_posters.png', studioBg: const Color(0xFFF43F5E), titleColor: Colors.white, subColor: const Color(0xFFFFE4E6), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('product')) {
+      return (asset: 'assets/images/cat_product_ads.jpg', studioBg: const Color(0xFF0CAF72), titleColor: Colors.white, subColor: const Color(0xFFD1FAE5), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('vlog')) {
+      return (asset: 'assets/images/cat_vlogs.png', studioBg: const Color(0xFF2563EB), titleColor: Colors.white, subColor: const Color(0xFFDBEAFE), chipBg: Colors.black.withValues(alpha: 0.22));
+    }
+    if (t.contains('invite')) {
+      return (asset: 'assets/images/cat_invites.png', studioBg: const Color(0xFFC4B5FD), titleColor: const Color(0xFF4C1D95), subColor: const Color(0xFF5B21B6), chipBg: Colors.white.withValues(alpha: 0.78));
+    }
+    if (t.contains('logo') || t.contains('intro')) {
+      return (asset: 'assets/images/cat_logo_intro.png', studioBg: const Color(0xFF99F6E4), titleColor: const Color(0xFF0F5132), subColor: const Color(0xFF115E59), chipBg: Colors.white.withValues(alpha: 0.78));
+    }
+    return (asset: 'assets/images/cat_reels.jpg', studioBg: const Color(0xFFF9C80E), titleColor: const Color(0xFF5D1049), subColor: const Color(0xFF78350F), chipBg: Colors.white.withValues(alpha: 0.72));
+  }
+
+  Widget _buildHeroStyleBanner() {
+    final vis = _heroVisual();
+    final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
+    final maxLabel = maxMins % 1 == 0 ? '${maxMins.toInt()}m' : '${maxMins.toStringAsFixed(1)}m';
+    return Container(
+      width: double.infinity,
+      height: 120,
+      decoration: BoxDecoration(
+        color: vis.studioBg,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: vis.studioBg.withValues(alpha: 0.34),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              right: -2,
+              top: 0,
+              bottom: 0,
+              width: 148,
+              child: ShaderMask(
+                shaderCallback: (bounds) => const LinearGradient(
+                  colors: [Colors.transparent, Colors.white, Colors.white],
+                  stops: [0.0, 0.24, 1.0],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ).createShader(bounds),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset(
+                  vis.asset,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.bottomCenter,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 134, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      color: vis.chipBg,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      'STUDIO RATE • ₹$_minPrice–₹$_maxPrice',
+                      style: TextStyle(color: vis.titleColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.3),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    '${widget.categoryName} Studio',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: vis.titleColor, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.2),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Max length $maxLabel • Live sync & 4K export',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: vis.subColor, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _claySectionCard({
+    required int stepNumber,
+    required String title,
+    required List<Color> accentColors,
+    required Widget child,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Colors.white, Color(0xFFFAFBFD)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white, width: 1.8),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+          BoxShadow(
+            color: accentColors.last.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: accentColors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColors.last.withValues(alpha: 0.34),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    '0$stepNumber',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11.5),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15.5, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUploadDropzone() {
+    final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
+    final maxLimitLabel = maxMins % 1 == 0 ? '${maxMins.toInt()} mins' : '${maxMins.toStringAsFixed(1)} mins';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF7ED),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFFDBA74)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.price_check_rounded, size: 17, color: Colors.orange.shade800),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Studio Rate: ₹$_minPrice–₹$_maxPrice • Max $maxLimitLabel',
+                  style: TextStyle(color: Colors.orange.shade900, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_limitErrorText != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFCA5A5)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _limitErrorText!,
+                    style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        GestureDetector(
+          onTap: _isUploading || _isVideoUploaded ? null : _pickAndUploadRealVideo,
+          child: Container(
+            height: _isVideoUploaded ? null : 172,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: _isVideoUploaded
+                    ? [const Color(0xFFECFDF5), const Color(0xFFD1FAE5)]
+                    : [const Color(0xFFFFFBF7), const Color(0xFFFFF3E6)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: _isVideoUploaded ? const Color(0xFF34D399) : const Color(0xFFFED7AA),
+                width: 1.6,
+              ),
+            ),
+            child: _isUploading
+                ? _buildUploadingState()
+                : _isVideoUploaded
+                    ? _buildUploadedState()
+                    : _buildEmptyState(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
+    final maxLabel = maxMins % 1 == 0 ? '${maxMins.toInt()} mins' : '${maxMins.toStringAsFixed(1)} mins';
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFB923C), Color(0xFFEA580C)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFEA580C).withValues(alpha: 0.34),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: const Icon(Icons.cloud_upload_rounded, size: 32, color: Colors.white),
+        ),
+        const SizedBox(height: 14),
+        const Text('Tap to Upload Main Clip', style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 15.5)),
+        const SizedBox(height: 5),
+        Text('Auto-priced ₹$_minPrice–₹$_maxPrice • Up to $maxLabel', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12.5, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  Widget _buildUploadingState() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        CircularProgressIndicator(value: _uploadProgress, color: Colors.orange.shade600),
+        const SizedBox(height: 16),
+        Text('Analyzing Video... ${(_uploadProgress * 100).toInt()}%', style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
+      ],
+    );
+  }
+
+  String _formatDuration(int totalSeconds) {
+    final s = max(0, totalSeconds);
+    final mins = (s ~/ 60).toString().padLeft(2, '0');
+    final secs = (s % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  Widget _buildUploadedState() {
+    final streamUrl = _uploadedFilename != null
+        ? 'http://localhost:8080/api/media/stream/${Uri.encodeComponent(_uploadedFilename!)}'
+        : '';
+
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.green, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _uploadedOriginalName ?? _uploadedFilename ?? 'Uploaded Video',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13.5),
+                    ),
+                    Text(
+                      'Length: ${_formatDuration(_videoDuration)} • Auto-priced: ₹$_finalPrice (₹$_minPrice–₹$_maxPrice)',
+                      style: TextStyle(color: Colors.green.shade700, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Remove video & choose another',
+                icon: const Icon(Icons.close_rounded, color: Colors.black54, size: 20),
+                onPressed: () {
+                  setState(() {
+                    _isVideoUploaded = false;
+                    _uploadedFilename = null;
+                    _uploadedOriginalName = null;
+                    _videoDuration = 0;
+                    _mainCurrentSec = 0;
+                    _mainIsPlaying = false;
+                    _finalPrice = max(1, _minPrice - _discount);
+                    _limitErrorText = null;
+                  });
+                },
+              ),
+            ],
+          ),
+          if (streamUrl.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: LiveVideoPlayerWidget(
+                  videoUrl: streamUrl,
+                  height: 240,
+                  controller: _mainVideoController,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () {
+                    _mainVideoController.syncPlayback(
+                      seconds: _mainCurrentSec,
+                      isPlaying: !_mainIsPlaying,
+                    );
+                  },
+                  icon: Icon(_mainIsPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 18),
+                  label: Text(
+                    _mainIsPlaying ? 'Pause' : 'Play Video',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange.shade600,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '${_formatDuration(_mainCurrentSec)} / ${_formatDuration(_videoDuration)}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _pickAndUploadRealVideo,
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                  label: const Text('Replace', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: TextButton.styleFrom(foregroundColor: Colors.orange.shade800),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSecondaryUpload() {
+    if (_isRefUploading) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.orange.shade300),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.orange.shade600),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Uploading reference clip (${_refOriginalName ?? 'video'})...',
+                style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_isRefUploaded) {
+      final refStreamUrl = _refStoredFilename != null
+          ? 'http://localhost:8080/api/media/stream/${Uri.encodeComponent(_refStoredFilename!)}'
+          : '';
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.green.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.green.shade400),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.green, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _refOriginalName ?? _refStoredFilename ?? 'Reference Video',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13.5),
+                      ),
+                      const Text(
+                        'Reference video uploaded to studio',
+                        style: TextStyle(color: Colors.green, fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remove reference video',
+                  icon: const Icon(Icons.close, color: Colors.black54, size: 20),
+                  onPressed: () {
+                    setState(() {
+                      _isRefUploaded = false;
+                      _refStoredFilename = null;
+                      _refOriginalName = null;
+                      _referenceLinkController.clear();
+                    });
+                  },
+                ),
+              ],
+            ),
+            if (refStreamUrl.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              LiveVideoPlayerWidget(
+                videoUrl: refStreamUrl,
+                height: 170,
+                controller: _refVideoController,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.link, color: Colors.grey.shade500),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _referenceLinkController,
+                  style: const TextStyle(color: Colors.black87, fontSize: 13.5),
+                  decoration: const InputDecoration(
+                    hintText: 'Paste Instagram/YouTube Link',
+                    hintStyle: TextStyle(color: Colors.black38, fontSize: 13.5),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: _pickAndUploadReferenceVideo,
+                icon: const Icon(Icons.upload_file_rounded, size: 16),
+                label: const Text('Upload Video', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange.shade50,
+                  foregroundColor: Colors.orange.shade800,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(color: Colors.orange.shade200),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Paste a reference reel link OR upload a sample video (.mp4, .mov) from your device.',
+          style: TextStyle(color: Colors.black54, fontSize: 11.5),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInstructions() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _instructionsController,
+              maxLines: 3,
+              style: const TextStyle(color: Colors.black87),
+              decoration: const InputDecoration(
+                hintText: 'Describe how you want it edited (e.g. "Add fast transitions, captions like Hormozi, upbeat music")',
+                hintStyle: TextStyle(color: Colors.black38, fontSize: 14),
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+          _buildVoiceInstructionRecorderBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVoiceInstructionRecorderBar() {
+    if (_isUploadingVoice) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          color: Colors.orange.shade50.withValues(alpha: 0.6),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orange.shade700),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Saving voice note to studio...',
+              style: TextStyle(color: Colors.orange.shade800, fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_isRecordingVoice) {
+      return InkWell(
+        onTap: _toggleVoiceRecording,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: Colors.red.shade200)),
+            color: Colors.red.shade50,
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.stop_circle_rounded, color: Colors.red, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Recording ${_formatDuration(_recordedSecondsTemp)} — Tap to Stop & Save',
+                  style: const TextStyle(color: Colors.red, fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _waveformController,
+                builder: (context, child) {
+                  return Row(
+                    children: List.generate(5, (index) {
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        width: 3,
+                        height: 8 + (sin((_waveformController.value * 2 * pi) + index).abs() * 10),
+                        color: Colors.red,
+                      );
+                    }),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_voiceInstructionUrl != null && _voiceInstructionUrl!.isNotEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.green.shade200)),
+          color: Colors.green.shade50,
+        ),
+        child: Row(
+          children: [
+            InkWell(
+              onTap: _togglePlayRecordedVoice,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: _isPlayingVoice ? Colors.green.shade700 : Colors.orange.shade600,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isPlayingVoice ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _isPlayingVoice ? 'Stop' : 'Play (${_voiceDurationSeconds}s)',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Voice Note Attached',
+                    style: TextStyle(color: Colors.black87, fontSize: 12.5, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'Editor can play & listen in Studio',
+                    style: TextStyle(color: Colors.green.shade800, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Re-record voice note',
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.black54, size: 20),
+              onPressed: _clearRecordedVoice,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return InkWell(
+      onTap: _toggleVoiceRecording,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          color: Colors.orange.shade50.withValues(alpha: 0.5),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.mic, color: Colors.orange.shade700, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Tap to Record Voice Note for Editor',
+                style: TextStyle(color: Colors.orange.shade700, fontSize: 13, fontWeight: FontWeight.bold),
+              ),
+            ),
+            Row(
+              children: List.generate(5, (index) {
+                final heights = [8.0, 14.0, 10.0, 16.0, 9.0];
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  width: 3,
+                  height: heights[index],
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPromoCode() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _discount > 0 ? Colors.green.shade400 : Colors.grey.shade300),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.local_offer_outlined, color: _discount > 0 ? Colors.green : Colors.grey.shade500, size: 18),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _promoController,
+                  style: const TextStyle(color: Colors.black87),
+                  decoration: const InputDecoration(
+                    hintText: 'Enter Promo Code (e.g. EDITGO50, VIRAL30)',
+                    hintStyle: TextStyle(color: Colors.black38, fontSize: 13),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: _validatePromoCode,
+                child: Text(_discount > 0 ? 'APPLIED' : 'APPLY', style: TextStyle(color: _discount > 0 ? Colors.green : Colors.orange.shade700, fontWeight: FontWeight.bold)),
+              )
+            ],
+          ),
+        ),
+        if (_discount > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Text('Coupon discount active: ₹$_discount OFF', style: const TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
+          ),
+      ],
+    );
+  }
+
+
+  Widget _buildEditorAssignmentSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _assignmentMode = 'AUTO';
+                    _selectedEditor = null;
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                  decoration: BoxDecoration(
+                    gradient: _assignmentMode == 'AUTO'
+                        ? const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                        : const LinearGradient(colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)]),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _assignmentMode == 'AUTO' ? const Color(0xFFF97316) : const Color(0xFFE2E8F0),
+                      width: _assignmentMode == 'AUTO' ? 1.8 : 1.1,
+                    ),
+                    boxShadow: _assignmentMode == 'AUTO'
+                        ? [BoxShadow(color: const Color(0xFFF97316).withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 4))]
+                        : null,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _assignmentMode == 'AUTO' ? const Color(0xFFEA580C) : Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 14,
+                              color: _assignmentMode == 'AUTO' ? Colors.white : const Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Instant Match',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                color: _assignmentMode == 'AUTO' ? const Color(0xFFC2410C) : const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Fastest available pro editor auto-assigned',
+                        style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _assignmentMode = 'CUSTOMER_CHOSEN';
+                    if (_selectedEditor == null && _onlineEditors.isNotEmpty) {
+                      _selectedEditor = _onlineEditors[0];
+                    }
+                  });
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => OnlineEditorsScreen(
+                        categoryName: widget.categoryName,
+                        onSelectEditor: (editor) {
+                          setState(() {
+                            _selectedEditor = editor;
+                            _assignmentMode = 'CUSTOMER_CHOSEN';
+                          });
+                        },
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                  decoration: BoxDecoration(
+                    gradient: _assignmentMode == 'CUSTOMER_CHOSEN'
+                        ? const LinearGradient(colors: [Color(0xFFFAF5FF), Color(0xFFF3E8FF)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                        : const LinearGradient(colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)]),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: _assignmentMode == 'CUSTOMER_CHOSEN' ? const Color(0xFF9333EA) : const Color(0xFFE2E8F0),
+                      width: _assignmentMode == 'CUSTOMER_CHOSEN' ? 1.8 : 1.1,
+                    ),
+                    boxShadow: _assignmentMode == 'CUSTOMER_CHOSEN'
+                        ? [BoxShadow(color: const Color(0xFF9333EA).withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 4))]
+                        : null,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _assignmentMode == 'CUSTOMER_CHOSEN' ? const Color(0xFF7E22CE) : Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              Icons.people_alt_rounded,
+                              size: 14,
+                              color: _assignmentMode == 'CUSTOMER_CHOSEN' ? Colors.white : const Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Choose Editor',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                color: _assignmentMode == 'CUSTOMER_CHOSEN' ? const Color(0xFF7E22CE) : const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Pick your favorite specialist live now',
+                        style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_assignmentMode == 'CUSTOMER_CHOSEN' && _selectedEditor != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF5FF),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE9D5FF)),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.purple.shade100,
+                  child: Text(
+                    _selectedEditor!['name'].toString().split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
+                    style: TextStyle(color: Colors.purple.shade800, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            _selectedEditor!['name'],
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text('Online', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      Text(
+                        _selectedEditor!['specialty'],
+                        style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _navigateToOnlineEditors,
+                  child: const Text('Change', style: TextStyle(color: Colors.purple, fontWeight: FontWeight.bold, fontSize: 12)),
+                )
+              ],
+            ),
+          ),
+        ]
+      ],
+    );
+  }
+
+  void _navigateToOnlineEditors() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => OnlineEditorsScreen(
+          categoryName: widget.categoryName,
+          onSelectEditor: (editor) {
+            setState(() {
+              _selectedEditor = editor;
+              _assignmentMode = 'CUSTOMER_CHOSEN';
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  final TextEditingController _promoController = TextEditingController();
+  int _discount = 0;
+  String _promoMessage = '';
+
+  Future<void> _validatePromoCode() async {
+    final code = _promoController.text.trim();
+    if (code.isEmpty) return;
+
+    try {
+      final res = await http.post(
+        Uri.parse('http://localhost:8080/api/promos/validate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'code': code}),
+      );
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (!mounted) return;
+        if (data['valid'] == true) {
+          final disc = (data['discountAmount'] as num).toInt();
+          setState(() {
+            _discount = disc;
+            _finalPrice = _isVideoUploaded ? _calculateAdminPrice(_videoDuration) : max(1, _minPrice - disc);
+            _promoMessage = data['message'] ?? 'Promo Applied!';
+          });
+          _showToast(_promoMessage);
+        } else {
+          _showToast(data['message'] ?? 'Invalid Promo', isError: true);
+        }
+      }
+    } catch (_) {}
+  }
+  bool _isSubmittingOrder = false;
+
+  Future<void> _fetchWalletBalance() async {
+    try {
+      const storage = FlutterSecureStorage();
+      final email = await storage.read(key: 'user_email') ?? '';
+      if (email.isEmpty) return;
+      final res = await http
+          .get(Uri.parse('http://localhost:8080/api/wallet/user/${Uri.encodeComponent(email)}'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && mounted) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          _walletBalance = (data['balance'] is num) ? (data['balance'] as num).toDouble() : 0.0;
+          _walletLoaded = true;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> _showAddMoneyCheckoutModal({required int neededAmount}) async {
+    final int exactAmt = max(1, neededAmount);
+    final amtCtrl = TextEditingController(text: '$exactAmt');
+    String method = 'UPI Instant';
+    bool adding = false;
+    bool toppedUp = false;
+
+    final List<int> quickOptions = {
+      exactAmt,
+      if (exactAmt < 100) 100,
+      if (exactAmt < 250) 250,
+      if (exactAmt < 500) 500,
+    }.toList();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, setModalState) {
+          final parsedAmt = int.tryParse(amtCtrl.text.trim()) ?? exactAmt;
+          final displayPay = max(1, parsedAmt);
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFEA580C).withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.shield_rounded, color: Colors.white, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Complete Escrow Payment',
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Held safely with EditGo until you Approve final video',
+                              style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFFED7AA)),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Order Total', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text('₹$_finalPrice', style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13.5, fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Wallet Balance Used', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text('- ₹${_walletBalance.toInt()}', style: const TextStyle(color: Color(0xFF15803D), fontSize: 13, fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1, color: Color(0xFFFED7AA)),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Payable Now', style: TextStyle(color: Color(0xFF0F172A), fontSize: 14, fontWeight: FontWeight.w900)),
+                            Text('₹$exactAmt', style: const TextStyle(color: Color(0xFFEA580C), fontSize: 18, fontWeight: FontWeight.w900)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Select Exact Pay or Optional Extra Wallet Load',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: quickOptions.map((amt) {
+                      final isExact = amt == exactAmt;
+                      final isSelected = parsedAmt == amt;
+                      return ChoiceChip(
+                        label: Text(
+                          isExact ? 'Exact ₹$amt' : '+₹$amt Wallet',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            color: isSelected ? Colors.white : (isExact ? const Color(0xFFC2410C) : const Color(0xFF475569)),
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: const Color(0xFFEA580C),
+                        backgroundColor: isExact ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+                        side: BorderSide(
+                          color: isSelected ? const Color(0xFFEA580C) : (isExact ? const Color(0xFFFDBA74) : const Color(0xFFE2E8F0)),
+                        ),
+                        onSelected: (_) => setModalState(() => amtCtrl.text = '$amt'),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Amount (₹)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: amtCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setModalState(() {}),
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      prefixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFEA580C), width: 1.5)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Payment Method', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: method,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'UPI Instant', child: Text('UPI Instant (GPay / PhonePe)')),
+                      DropdownMenuItem(value: 'Debit / Credit Card', child: Text('Debit / Credit Card')),
+                      DropdownMenuItem(value: 'NetBanking', child: Text('NetBanking')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setModalState(() => method = v);
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: adding
+                          ? null
+                          : const LinearGradient(
+                              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                      color: adding ? const Color(0xFFE2E8F0) : null,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: adding
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: const Color(0xFFEA580C).withValues(alpha: 0.32),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                    ),
+                    child: ElevatedButton.icon(
+                      onPressed: adding
+                          ? null
+                          : () async {
+                              final amt = double.tryParse(amtCtrl.text.trim()) ?? 0.0;
+                              if (amt < exactAmt) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: const Color(0xFFDC2626),
+                                    content: Text('Minimum payable amount for this order is ₹$exactAmt.'),
+                                  ),
+                                );
+                                return;
+                              }
+                              setModalState(() => adding = true);
+                              try {
+                                const storage = FlutterSecureStorage();
+                                final email = await storage.read(key: 'user_email') ?? '';
+                                final res = await http.post(
+                                  Uri.parse('http://localhost:8080/api/wallet/topup'),
+                                  headers: {'Content-Type': 'application/json'},
+                                  body: jsonEncode({'email': email, 'amount': amt, 'method': method}),
+                                );
+                                if (res.statusCode == 200) {
+                                  final data = jsonDecode(res.body);
+                                  if (mounted) {
+                                    setState(() {
+                                      _walletBalance = (data['balance'] is num) ? (data['balance'] as num).toDouble() : (_walletBalance + amt);
+                                      _walletLoaded = true;
+                                    });
+                                  }
+                                  toppedUp = true;
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                } else {
+                                  setModalState(() => adding = false);
+                                }
+                              } catch (_) {
+                                setModalState(() => adding = false);
+                              }
+                            },
+                      icon: const Icon(Icons.lock_rounded, size: 18, color: Colors.white),
+                      label: Text(
+                        adding ? 'Securing Payment...' : 'Pay ₹$displayPay & Place Order',
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        elevation: 0,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    return toppedUp;
+  }
+
+  Future<void> _handlePlaceOrder({bool fromTopUpRetry = false}) async {
+    if (_walletLoaded && _walletBalance < _finalPrice && !fromTopUpRetry) {
+      final shortfall = max(1, (_finalPrice - _walletBalance).ceil());
+      final topped = await _showAddMoneyCheckoutModal(neededAmount: shortfall);
+      if (topped && mounted && _walletBalance >= _finalPrice) {
+        await _handlePlaceOrder(fromTopUpRetry: true);
+      }
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    setState(() {
+      _isSubmittingOrder = true;
+    });
+
+    _showToast('Holding ₹$_finalPrice in EditGo Escrow...', icon: Icons.shield_rounded);
+
+    try {
+      const storage = FlutterSecureStorage();
+      final customerName = await storage.read(key: 'user_name') ?? 'Client';
+      final customerEmail = await storage.read(key: 'user_email') ?? '';
+      final response = await http.post(
+        Uri.parse('http://localhost:8080/api/orders'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'customerName': customerName,
+          'customerEmail': customerEmail,
+          'categoryName': widget.categoryName,
+          'videoDurationSeconds': _videoDuration,
+          'totalPrice': _finalPrice.toDouble(),
+          'estimatedDeliveryMinutes': _etaMins,
+          'instructions': _instructionsController.text.trim().isNotEmpty
+              ? _instructionsController.text.trim()
+              : (_voiceInstructionUrl != null && _voiceInstructionUrl!.isNotEmpty
+                  ? 'Client attached a ${_voiceDurationSeconds}s voice instruction.'
+                  : 'Fast transitions, kinetic typography captions, upbeat lo-fi bgm.'),
+          'voiceInstructionUrl': _voiceInstructionUrl ?? '',
+          'voiceInstructionDurationSeconds': _voiceDurationSeconds,
+          'referenceUrl': _isRefUploaded && _refStoredFilename != null
+              ? 'http://localhost:8080/api/media/download/$_refStoredFilename'
+              : _referenceLinkController.text.trim(),
+          'mainVideoFilename': _uploadedFilename != null ? _uploadedFilename! : 'reel.mp4',
+          'assignmentType': _assignmentMode,
+          'assignedEditorName': _assignmentMode == 'CUSTOMER_CHOSEN' && _selectedEditor != null ? _selectedEditor!['name'] : null,
+          'assignedEditorAvatar': _assignmentMode == 'CUSTOMER_CHOSEN' && _selectedEditor != null ? (_selectedEditor!['avatar'] ?? '') : '',
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final orderData = jsonDecode(response.body);
+        if (mounted) {
+          setState(() {
+            _walletBalance = max(0.0, _walletBalance - _finalPrice);
+          });
+          _showToast('₹$_finalPrice held safely in EditGo Escrow!', icon: Icons.verified_user_rounded);
+          navigator.push(
+            MaterialPageRoute(
+              builder: (context) => OrderTimelineScreen(orderData: orderData),
+            ),
+          );
+        }
+      } else if (response.statusCode == 402 && mounted) {
+        final errData = jsonDecode(response.body);
+        setState(() {
+          _isSubmittingOrder = false;
+          _walletBalance = (errData['walletBalance'] is num) ? (errData['walletBalance'] as num).toDouble() : _walletBalance;
+          _walletLoaded = true;
+        });
+        final shortfall = (errData['shortfall'] is num) ? (errData['shortfall'] as num).ceil() : _finalPrice;
+        final topped = await _showAddMoneyCheckoutModal(neededAmount: max(1, shortfall));
+        if (topped && mounted && _walletBalance >= _finalPrice) {
+          await _handlePlaceOrder(fromTopUpRetry: true);
+        }
+      } else {
+        if (mounted) {
+          _showToast('Order creation failed (HTTP ${response.statusCode})', isError: true);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Cannot connect to studio server.', isError: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmittingOrder = false;
+        });
+      }
+    }
+  }
+}

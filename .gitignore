@@ -1,0 +1,34 @@
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.log
+
+# Flutter / Dart
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+**/build/
+**/ephemeral/
+
+# Java / Gradle / Spring Boot
+**/.gradle/
+**/build_old_*/
+**/bin/
+**/out/
+!**/gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Uploaded runtime test media & videos
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+backend/uploads/

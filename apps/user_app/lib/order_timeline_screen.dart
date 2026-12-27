@@ -1,0 +1,1537 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'draft_review_screen.dart';
+import 'live_sync_review_room_screen.dart';
+import 'online_editors_screen.dart';
+import 'order_chat_screen.dart';
+import 'services/audio_voice_service.dart';
+import 'services/realtime_ws_service.dart';
+
+class OrderTimelineScreen extends StatefulWidget {
+  final Map<String, dynamic> orderData;
+
+  const OrderTimelineScreen({super.key, required this.orderData});
+
+  @override
+  State<OrderTimelineScreen> createState() => _OrderTimelineScreenState();
+}
+
+class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
+  static const _canvasBg = Color(0xFFF6F8FA);
+  static const _cardBg = Colors.white;
+  static const _innerBg = Color(0xFFF1F5F9);
+  static const _border = Color(0xFFE2E8F0);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _accent = Color(0xFFEA580C);
+
+  late Map<String, dynamic> _order;
+  int _remainingSeconds = 0;
+  int _acceptSecondsLeft = 0;
+  bool _isReassigning = false;
+  bool _isCancelling = false;
+  bool _expiryRefreshTriggered = false;
+  String? _redirectedExpiredKey;
+  Timer? _countdownTimer;
+  Timer? _pollTimer;
+  bool _isRefreshing = false;
+  String _liveStreamStatus = 'IDLE';
+  String _liveRequestedByRole = '';
+  String _liveRequestedByName = '';
+  bool _isPlayingVoiceBrief = false;
+  RealtimeWsService? _wsService;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _order = Map<String, dynamic>.from(widget.orderData);
+    _syncRemainingSecondsFromOrder();
+
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      final isLiveBroadcast = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
+      if (_status == 'ASSIGNED' || isLiveBroadcast) {
+        if (_acceptSecondsLeft > 0) {
+          setState(() => _acceptSecondsLeft--);
+        } else if (!_expiryRefreshTriggered) {
+          _expiryRefreshTriggered = true;
+          _refreshOrderFromBackend(silent: true);
+        }
+      } else if (_isActivelyEditing && _remainingSeconds > 0) {
+        setState(() => _remainingSeconds--);
+      }
+    });
+
+    _refreshOrderFromBackend();
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    if (orderNum.isNotEmpty) {
+      _wsService = RealtimeWsService(orderNumber: orderNum, role: 'CUSTOMER');
+      _wsSub = _wsService!.events.listen(_handleWsEvent);
+      _wsService!.connect();
+    }
+    _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (mounted) _refreshOrderFromBackend(silent: true);
+    });
+  }
+
+  void _handleWsEvent(Map<String, dynamic> ev) {
+    if (!mounted) return;
+    final type = (ev['type'] ?? '').toString();
+    if (type == 'ORDER_UPDATED' && ev['order'] is Map) {
+      final fresh = Map<String, dynamic>.from(ev['order']);
+      final prevStatus = _status;
+      final prevPct = (_order['editProgressPercent'] is num) ? (_order['editProgressPercent'] as num).toInt() : 0;
+      setState(() {
+        _order = fresh;
+        _syncRemainingSecondsFromOrder();
+      });
+      final newPct = (_order['editProgressPercent'] is num) ? (_order['editProgressPercent'] as num).toInt() : prevPct;
+      final ed = (_order['assignedEditorName'] ?? 'Editor').toString();
+      final newEta = _order['estimatedDeliveryMinutes'] ?? 15;
+      if ((prevStatus == 'ASSIGNED' || prevStatus == 'MATCHING') && _status == 'IN_PROGRESS') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF15803D),
+            content: Text('$ed accepted your order! Live editing started.'),
+          ),
+        );
+      } else if (newPct > prevPct && _status == 'IN_PROGRESS') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFFEA580C),
+            content: Text(
+              newPct >= 75
+                  ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
+                  : '🎬 $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
+            ),
+          ),
+        );
+      }
+      _maybeRedirectOnExpiry();
+    } else if (type == 'SYNC_STATE' && ev['payload'] is Map) {
+      final room = Map<String, dynamic>.from(ev['payload']);
+      setState(() {
+        _liveStreamStatus = (room['liveStreamStatus'] ?? _liveStreamStatus).toString();
+        _liveRequestedByRole = (room['requestedByRole'] ?? _liveRequestedByRole).toString();
+        _liveRequestedByName = (room['requestedByName'] ?? _liveRequestedByName).toString();
+      });
+    }
+  }
+
+  void _syncRemainingSecondsFromOrder() {
+    final int estMins = (_order['estimatedDeliveryMinutes'] is num)
+        ? (_order['estimatedDeliveryMinutes'] as num).toInt()
+        : 20;
+    final int totalSecs = estMins * 60;
+
+    final isLiveBroadcast = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
+    if (_status == 'ASSIGNED' || isLiveBroadcast) {
+      final expRaw = _order['assignmentExpiresAt']?.toString();
+      final expDt = expRaw != null && expRaw.isNotEmpty ? DateTime.tryParse(expRaw) : null;
+      if (expDt != null) {
+        final diff = expDt.difference(DateTime.now()).inSeconds;
+        _acceptSecondsLeft = diff > 0 ? diff : 0;
+      } else {
+        _acceptSecondsLeft = 180;
+      }
+      if (_acceptSecondsLeft > 0) {
+        _expiryRefreshTriggered = false;
+      }
+    } else {
+      _acceptSecondsLeft = 0;
+      _expiryRefreshTriggered = false;
+    }
+
+    if (_isWaitingAcceptance) {
+      _remainingSeconds = totalSecs;
+      return;
+    }
+
+    final acceptedRaw = _order['acceptedAt']?.toString();
+    if (_isActivelyEditing && acceptedRaw != null && acceptedRaw.isNotEmpty) {
+      final acceptedDt = DateTime.tryParse(acceptedRaw);
+      if (acceptedDt != null) {
+        final elapsed = DateTime.now().difference(acceptedDt).inSeconds;
+        final clampedElapsed = elapsed < 0 ? 0 : elapsed;
+        final left = totalSecs - clampedElapsed;
+        final clampedLeft = left > 0 ? left : 0;
+        _remainingSeconds = clampedLeft < totalSecs ? clampedLeft : totalSecs;
+        return;
+      }
+    }
+
+    if (_isActivelyEditing && (_remainingSeconds <= 0 || _remainingSeconds > totalSecs)) {
+      _remainingSeconds = totalSecs;
+    } else if (_remainingSeconds <= 0 && !_isCompleted && !_isDraftReady && !_isCancelled) {
+      _remainingSeconds = totalSecs;
+    }
+  }
+
+  @override
+  void dispose() {
+    _wsSub?.cancel();
+    _wsService?.dispose();
+    _countdownTimer?.cancel();
+    _pollTimer?.cancel();
+    AudioVoiceService.stop();
+    super.dispose();
+  }
+
+  String get _status => (_order['status'] ?? 'MATCHING').toString().toUpperCase();
+  bool get _isWaitingAcceptance => _status == 'CREATED' || _status == 'MATCHING' || _status == 'PENDING_MATCH' || _status == 'ASSIGNED';
+  bool get _isActivelyEditing => _status == 'IN_PROGRESS' || _status == 'REVISION_REQUESTED';
+  bool get _isDraftReady => _status == 'DRAFT_SUBMITTED' || _status == 'CUSTOMER_REVIEW';
+  bool get _isCompleted => _status == 'COMPLETED';
+  bool get _isCancelled => _status == 'CANCELLED';
+
+  Future<void> _refreshOrderFromBackend({bool silent = false}) async {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    if (orderNum.isEmpty) return;
+
+    if (!silent && mounted) setState(() => _isRefreshing = true);
+    try {
+      final res = await http
+          .get(Uri.parse('http://localhost:8080/api/orders/$orderNum'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200 && mounted) {
+        final fresh = Map<String, dynamic>.from(jsonDecode(res.body));
+        String liveSt = _liveStreamStatus;
+        String liveReqRole = _liveRequestedByRole;
+        String liveReqName = _liveRequestedByName;
+        try {
+          final roomRes = await http
+              .get(Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room'))
+              .timeout(const Duration(seconds: 4));
+          if (roomRes.statusCode == 200) {
+            final roomData = jsonDecode(roomRes.body);
+            liveSt = (roomData['liveStreamStatus'] ?? 'IDLE').toString();
+            liveReqRole = (roomData['requestedByRole'] ?? '').toString();
+            liveReqName = (roomData['requestedByName'] ?? '').toString();
+          }
+        } catch (_) {}
+
+        final prevStatus = _status;
+        final prevPct = (_order['editProgressPercent'] is num) ? (_order['editProgressPercent'] as num).toInt() : 0;
+        if (!mounted) return;
+        setState(() {
+          _order = fresh;
+          _liveStreamStatus = liveSt;
+          _liveRequestedByRole = liveReqRole;
+          _liveRequestedByName = liveReqName;
+          _syncRemainingSecondsFromOrder();
+          _isRefreshing = false;
+        });
+        final newPct = (_order['editProgressPercent'] is num) ? (_order['editProgressPercent'] as num).toInt() : prevPct;
+        final ed = (_order['assignedEditorName'] ?? 'Editor').toString();
+        final newEta = _order['estimatedDeliveryMinutes'] ?? 15;
+        if ((prevStatus == 'ASSIGNED' || prevStatus == 'MATCHING') && _status == 'IN_PROGRESS') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFF15803D),
+              content: Text('$ed accepted your order! Live editing has started.'),
+            ),
+          );
+        } else if (newPct > prevPct && _status == 'IN_PROGRESS') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFFEA580C),
+              content: Text(
+                newPct >= 75
+                    ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
+                    : '🎬 $ed completed $newPct% milestone! Remaining ETA reduced to ~${newEta}m.',
+              ),
+            ),
+          );
+        }
+        _maybeRedirectOnExpiry();
+        if (!silent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: const Color(0xFF15803D),
+              content: Text('Live status synced: $_status'),
+              duration: const Duration(seconds: 1),
+            ),
+          );
+        }
+      } else if (mounted && !silent) {
+        setState(() => _isRefreshing = false);
+      }
+    } catch (_) {
+      if (mounted && !silent) setState(() => _isRefreshing = false);
+    }
+  }
+
+  void _maybeRedirectOnExpiry() {
+    if (!mounted) return;
+    if (_status != 'MATCHING') return;
+    final expiredEd = (_order['expiredEditorName'] ?? '').toString().trim();
+    if (expiredEd.isEmpty) return;
+    final reason = (_order['assignmentEndReason'] ?? 'EXPIRED').toString().toUpperCase();
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    final key = '$orderNum:$expiredEd:$reason';
+    if (_redirectedExpiredKey == key) return;
+    _redirectedExpiredKey = key;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _status != 'MATCHING') return;
+      if (reason == 'REJECTED') {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (dlgCtx) => AlertDialog(
+            backgroundColor: _cardBg,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.person_off_rounded, color: Color(0xFFDC2626), size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '$expiredEd Rejected Your Request',
+                    style: const TextStyle(color: _ink, fontSize: 15.5, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              '$expiredEd is unavailable for this order right now. Please choose another Editor ID to continue.',
+              style: const TextStyle(color: _muted, fontSize: 13, height: 1.4),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dlgCtx);
+                  _cancelOrder();
+                },
+                child: const Text('Cancel Order', style: TextStyle(color: Color(0xFFDC2626))),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.pop(dlgCtx);
+                  _reassignOrder(mode: 'AUTO');
+                },
+                child: const Text('Auto-Match'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(dlgCtx);
+                  _openChooseAnotherEditor(expiredEditor: expiredEd, endReason: reason);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _accent,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Use Another Editor ID'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        _openChooseAnotherEditor(expiredEditor: expiredEd, endReason: reason);
+      }
+    });
+  }
+
+  Future<void> _cancelOrder() async {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    if (orderNum.isEmpty || _isCancelling) return;
+    final priceNum = (_order['totalPrice'] is num)
+        ? (_order['totalPrice'] as num).toInt()
+        : (int.tryParse((_order['totalPrice'] ?? '0').toString()) ?? 0);
+    final price = '$priceNum';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (dlgCtx) => Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFDC2626).withValues(alpha: 0.14),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.replay_circle_filled_rounded, color: Color(0xFFDC2626), size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Cancel Order #$orderNum?',
+                            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 16.5, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Once cancelled, your full amount is refunded automatically.',
+                            style: TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Refund Amount', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '₹$price (100%)',
+                              style: const TextStyle(color: Color(0xFF15803D), fontSize: 12.5, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      ),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Destination', style: TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          Row(
+                            children: [
+                              Icon(Icons.account_balance_wallet_rounded, size: 14, color: Color(0xFF0F766E)),
+                              SizedBox(width: 5),
+                              Text('EditGo Wallet • Instant', style: TextStyle(color: Color(0xFF0F172A), fontSize: 12.5, fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(dlgCtx, false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.3),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: const Text('Keep Order', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(dlgCtx, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text('Yes, Cancel', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => _isCancelling = true);
+    try {
+      final res = await http
+          .post(Uri.parse('http://localhost:8080/api/orders/$orderNum/cancel'))
+          .timeout(const Duration(seconds: 8));
+      if (!mounted) return;
+      if (res.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF0F766E),
+            content: Text('Order #$orderNum cancelled • ₹$price refunded to your EditGo Wallet!'),
+          ),
+        );
+        Navigator.pop(context);
+      } else {
+        String err = 'Cannot cancel once editing has started.';
+        try {
+          final d = jsonDecode(res.body);
+          if (d['error'] != null) err = d['error'].toString();
+        } catch (_) {}
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(err)),
+        );
+        setState(() => _isCancelling = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isCancelling = false);
+    }
+  }
+
+  Future<void> _reassignOrder({String? editorName, required String mode}) async {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    if (orderNum.isEmpty || _isReassigning) return;
+
+    setState(() => _isReassigning = true);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('http://localhost:8080/api/orders/$orderNum/reassign'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'editorName': editorName ?? '',
+              'mode': mode,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (!mounted) return;
+      if (res.statusCode == 200) {
+        final updated = Map<String, dynamic>.from(jsonDecode(res.body));
+        setState(() {
+          _order = updated;
+          _expiryRefreshTriggered = false;
+          _syncRemainingSecondsFromOrder();
+          _isReassigning = false;
+        });
+        final assigned = (_order['assignedEditorName'] ?? '').toString().trim();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF15803D),
+            content: Text(
+              assigned.isNotEmpty
+                  ? 'Assigned to $assigned • Waiting for acceptance (03:00)'
+                  : 'Order opened in Live Editor Marketplace Queue',
+            ),
+          ),
+        );
+      } else {
+        setState(() => _isReassigning = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Colors.redAccent,
+            content: Text('Could not switch editor right now. Refreshing status...'),
+          ),
+        );
+        _refreshOrderFromBackend(silent: true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isReassigning = false);
+      }
+    }
+  }
+
+  void _openChooseAnotherEditor({String? expiredEditor, String endReason = 'EXPIRED'}) {
+    final category = (_order['categoryName'] ?? 'Insta Reels').toString();
+    final banner = (expiredEditor != null && expiredEditor.isNotEmpty)
+        ? (endReason == 'REJECTED'
+            ? '$expiredEditor rejected your request — use another Editor ID'
+            : '$expiredEditor didn\'t respond in 3 mins — pick another online editor')
+        : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (routeCtx) => OnlineEditorsScreen(
+          categoryName: category,
+          expiredBannerText: banner,
+          onSelectEditor: (editor) {
+            final chosenName = (editor['name'] ?? '').toString().trim();
+            if (chosenName.isNotEmpty) {
+              _reassignOrder(editorName: chosenName, mode: 'CHOOSE');
+            }
+          },
+          onAutoMatchNext: () {
+            Navigator.pop(routeCtx);
+            _reassignOrder(mode: 'AUTO');
+          },
+          onCancelOrder: () {
+            Navigator.pop(routeCtx);
+            _cancelOrder();
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Map<String, String>> _buildLiveSteps() {
+    final st = _status;
+    final editorName = (_order['assignedEditorName'] ?? 'Assigned Editor').toString();
+    final expiredEd = (_order['expiredEditorName'] ?? '').toString().trim();
+
+    final int stage;
+    if (st == 'COMPLETED') {
+      stage = 4;
+    } else if (st == 'DRAFT_SUBMITTED' || st == 'CUSTOMER_REVIEW') {
+      stage = 3;
+    } else if (st == 'IN_PROGRESS' || st == 'REVISION_REQUESTED') {
+      stage = 2;
+    } else if (st == 'ASSIGNED') {
+      stage = 1;
+    } else {
+      stage = 0; // CREATED / MATCHING
+    }
+
+    String stepStatus(int idx) {
+      if (idx < stage) return 'COMPLETED';
+      if (idx == stage) return st == 'COMPLETED' ? 'COMPLETED' : 'IN_PROGRESS';
+      return 'PENDING';
+    }
+
+    final String step2Title;
+    final String step2Desc;
+    final String step2Time;
+    if (stage >= 1) {
+      step2Title = 'Editor Assigned ($editorName)';
+      step2Desc = stage == 1
+          ? 'Waiting for $editorName to accept (${_formatTimer(_acceptSecondsLeft)} left)'
+          : '$editorName picked up your footage';
+      step2Time = stage > 1 ? 'Done' : 'Waiting Accept';
+    } else if (expiredEd.isNotEmpty) {
+      step2Title = 'Request Expired ($expiredEd)';
+      step2Desc = '$expiredEd did not respond in 3 mins — choose another editor';
+      step2Time = 'Expired';
+    } else {
+      step2Title = 'Matching Verified Editor';
+      step2Desc = 'Finding available specialist for ${_order['categoryName'] ?? 'your edit'}';
+      step2Time = 'Active';
+    }
+
+    return [
+      {
+        'title': 'Order Placed & Registered',
+        'desc': 'Order #${_order['orderNumber']} saved in EditGo studio queue',
+        'time': 'Done',
+        'status': 'COMPLETED',
+      },
+      {
+        'title': step2Title,
+        'desc': step2Desc,
+        'time': step2Time,
+        'status': stage >= 1 ? stepStatus(1) : 'IN_PROGRESS',
+      },
+      {
+        'title': st == 'REVISION_REQUESTED' ? 'Applying Requested Revisions' : 'Editing & Color Grading Live',
+        'desc': '$editorName working on timeline cuts, transitions & audio',
+        'time': stage > 2 ? 'Done' : (stage == 2 ? 'In Progress' : 'Next'),
+        'status': stepStatus(2),
+      },
+      {
+        'title': 'Draft Ready for Review',
+        'desc': 'Watch preview, leave timecode notes or approve 4K export',
+        'time': stage > 3 ? 'Approved' : (stage == 3 ? 'Action Needed' : 'Pending'),
+        'status': stepStatus(3),
+      },
+      {
+        'title': 'Final 4K Delivery',
+        'desc': 'Completed and archived with full commercial rights',
+        'time': stage == 4 ? 'Completed' : 'Final Step',
+        'status': stepStatus(4),
+      },
+    ];
+  }
+
+  String _formatTimer(int seconds) {
+    final int m = seconds ~/ 60;
+    final int s = seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    final category = (_order['categoryName'] ?? 'Video Edit').toString();
+    final price = (_order['totalPrice'] ?? 0).toString();
+    final editorName = (_order['assignedEditorName'] ?? 'Matching Editor').toString();
+    final steps = _buildLiveSteps();
+
+    return Scaffold(
+      backgroundColor: _canvasBg,
+      appBar: AppBar(
+        backgroundColor: _cardBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: _border)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: _ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Order #$orderNum', style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('$category • $_status', style: const TextStyle(color: _accent, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: _isRefreshing
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _accent))
+                : const Icon(Icons.refresh_rounded, color: _accent),
+            tooltip: 'Refresh Live Order Status',
+            onPressed: () => _refreshOrderFromBackend(),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        color: _accent,
+        onRefresh: () => _refreshOrderFromBackend(),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildEtaCard(),
+                  if (_isWaitingAcceptance) _buildAcceptanceControlBanner(),
+                  if (!_isCompleted && !_isWaitingAcceptance && !_isCancelled) _buildWatchPartyCard(),
+                  if (_isDraftReady || _isCompleted) _buildDraftReadyBanner(),
+                  const SizedBox(height: 18),
+                  _buildTimelineSection(steps),
+                  if ((_order['assignedEditorName'] ?? '').toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    _buildEditorCard(editorName, orderNum),
+                  ],
+                  const SizedBox(height: 18),
+                  _buildProjectDetailsCard(price),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomActions(),
+    );
+  }
+
+  Widget _buildEtaCard() {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    final int estMins = (_order['estimatedDeliveryMinutes'] is num)
+        ? (_order['estimatedDeliveryMinutes'] as num).toInt()
+        : 20;
+    final editorName = (_order['assignedEditorName'] ?? '').toString().trim();
+
+    final String headerLabel;
+    final String displayText;
+    final String subLabel;
+    final IconData cardIcon;
+    final List<Color> gradientColors;
+
+    final endReason = (_order['assignmentEndReason'] ?? 'EXPIRED').toString().toUpperCase();
+    if (_isCancelled) {
+      headerLabel = 'ORDER CANCELLED';
+      displayText = 'Cancelled';
+      subLabel = 'Order #$orderNum was cancelled • $_status';
+      cardIcon = Icons.cancel_rounded;
+      gradientColors = const [Color(0xFF475569), Color(0xFF334155)];
+    } else if (_isCompleted) {
+      headerLabel = 'DELIVERED & APPROVED';
+      displayText = 'Completed ✓';
+      subLabel = 'Live DB Status: $_status';
+      cardIcon = Icons.verified_rounded;
+      gradientColors = const [Color(0xFF15803D), Color(0xFF166534)];
+    } else if (_isDraftReady) {
+      headerLabel = 'DRAFT READY FOR REVIEW';
+      displayText = 'Review Now';
+      subLabel = 'Live DB Status: $_status';
+      cardIcon = Icons.rate_review_rounded;
+      gradientColors = const [Color(0xFF15803D), Color(0xFF166534)];
+    } else if (_status == 'ASSIGNED') {
+      headerLabel = 'WAITING FOR EDITOR ACCEPT (3M LIMIT)';
+      displayText = _formatTimer(_acceptSecondsLeft);
+      subLabel = editorName.isNotEmpty
+          ? '$editorName has ${_formatTimer(_acceptSecondsLeft)} to accept • ~$estMins mins edit SLA starts after accept'
+          : 'Waiting for editor accept • ~$estMins mins edit SLA starts after accept';
+      cardIcon = Icons.hourglass_top_rounded;
+      gradientColors = const [Color(0xFFD97706), Color(0xFFB45309)];
+    } else if (_isWaitingAcceptance) {
+      final expiredEd = (_order['expiredEditorName'] ?? '').toString().trim();
+      final isBroadcastLive = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
+      final isBroadcastExpired = _status == 'MATCHING' && endReason == 'BROADCAST_EXPIRED';
+      headerLabel = isBroadcastLive
+          ? 'BROADCASTING TO ALL ONLINE EDITORS'
+          : (isBroadcastExpired
+              ? 'NO EDITOR CLAIMED IN 3 MINS'
+              : (expiredEd.isNotEmpty
+                  ? (endReason == 'REJECTED' ? 'EDITOR REJECTED REQUEST' : 'REQUEST EXPIRED AFTER 3 MINS')
+                  : 'FINDING LIVE EDITOR'));
+      displayText = isBroadcastLive
+          ? _formatTimer(_acceptSecondsLeft)
+          : ((expiredEd.isNotEmpty || isBroadcastExpired) ? 'Choose Editor' : '~$estMins mins SLA');
+      subLabel = isBroadcastLive
+          ? 'Live popup sent to ALL On-Duty Editors • First to accept starts right away'
+          : (isBroadcastExpired
+              ? 'No online editor accepted within 3 mins — retry broadcast or pick an Editor'
+              : (expiredEd.isNotEmpty
+                  ? (endReason == 'REJECTED'
+                      ? '$expiredEd rejected your order — please choose another Editor ID'
+                      : '$expiredEd didn\'t respond in 3 mins — pick another online editor')
+                  : 'Timer starts automatically once an editor accepts'));
+      cardIcon = isBroadcastLive
+          ? Icons.podcasts_rounded
+          : ((expiredEd.isNotEmpty || isBroadcastExpired) ? Icons.swap_horiz_rounded : Icons.radar_rounded);
+      gradientColors = (expiredEd.isNotEmpty || isBroadcastExpired)
+          ? const [Color(0xFFDC2626), Color(0xFFB91C1C)]
+          : const [Color(0xFFD97706), Color(0xFFB45309)];
+    } else {
+      headerLabel = 'ESTIMATED DELIVERY';
+      displayText = _formatTimer(_remainingSeconds);
+      subLabel = editorName.isNotEmpty
+          ? '$editorName accepted & editing live • $_status'
+          : 'Live DB Status: $_status';
+      cardIcon = Icons.bolt_rounded;
+      gradientColors = const [Color(0xFFEA580C), Color(0xFFB45309)];
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.14), blurRadius: 14, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(headerLabel, style: const TextStyle(color: _cardBg, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.9)),
+                const SizedBox(height: 6),
+                Text(displayText, style: const TextStyle(color: _cardBg, fontSize: 28, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(subLabel, style: TextStyle(color: _cardBg.withValues(alpha: 0.92), fontSize: 12)),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
+            child: Icon(cardIcon, color: _cardBg, size: 32),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAcceptanceControlBanner() {
+    final editorName = (_order['assignedEditorName'] ?? '').toString().trim();
+    final expiredEd = (_order['expiredEditorName'] ?? '').toString().trim();
+    final endReason = (_order['assignmentEndReason'] ?? '').toString().toUpperCase();
+    final isBroadcastLive = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
+    final isBroadcastExpired = _status == 'MATCHING' && endReason == 'BROADCAST_EXPIRED';
+    final isExpiredState = (_status != 'ASSIGNED' && expiredEd.isNotEmpty) || isBroadcastExpired;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isExpiredState ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isExpiredState ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isExpiredState ? Icons.timer_off_rounded : (isBroadcastLive ? Icons.podcasts_rounded : Icons.schedule_rounded),
+                size: 19,
+                color: isExpiredState ? const Color(0xFFDC2626) : const Color(0xFFB45309),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _status == 'ASSIGNED'
+                      ? 'Waiting for $editorName (${_formatTimer(_acceptSecondsLeft)} remaining)'
+                      : (isBroadcastLive
+                          ? 'Broadcasting live to ALL On-Duty Editors (${_formatTimer(_acceptSecondsLeft)} left)'
+                          : (isBroadcastExpired
+                              ? '3-min broadcast ended with no accept — retry broadcast or pick an editor'
+                              : (isExpiredState
+                                  ? (endReason == 'REJECTED'
+                                      ? '$expiredEd rejected this order — please use another Editor ID'
+                                      : '$expiredEd didn\'t accept within 3 mins — Request Expired')
+                                  : 'Order is in Live Editor Queue — or pick a specific editor'))),
+                  style: TextStyle(
+                    color: isExpiredState ? const Color(0xFF991B1B) : const Color(0xFF92400E),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _isReassigning ? null : _openChooseAnotherEditor,
+                  icon: const Icon(Icons.person_search_rounded, size: 16),
+                  label: Text(
+                    _status == 'ASSIGNED' ? 'Switch Editor' : 'Choose Another Editor',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _accent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isReassigning ? null : () => _reassignOrder(mode: 'AUTO'),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                  label: const Text(
+                    'Auto-Match Next',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _ink,
+                    side: BorderSide(
+                      color: isExpiredState ? const Color(0xFFDC2626) : const Color(0xFFD97706),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: (_isCancelling || _isReassigning) ? null : _cancelOrder,
+              icon: const Icon(Icons.close_rounded, size: 15, color: Color(0xFFDC2626)),
+              label: Text(
+                _isCancelling ? 'Refunding...' : 'Cancel Order & Auto-Refund to Wallet',
+                style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWatchPartyCard() {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    final customerName = (_order['customerName'] ?? 'Client').toString();
+    final editorName = (_order['assignedEditorName'] ?? 'Editor').toString();
+
+    final isEditorInvite = _liveStreamStatus == 'REQUESTED' && _liveRequestedByRole == 'EDITOR';
+    final isMyRequest = _liveStreamStatus == 'REQUESTED' && _liveRequestedByRole == 'CLIENT';
+    final isLive = _liveStreamStatus == 'LIVE';
+    final int progressPct = (_order['editProgressPercent'] is num)
+        ? (_order['editProgressPercent'] as num).toInt()
+        : (_isDraftReady ? 90 : 0);
+    final bool hasPreview = (_order['draftVideoUrl'] ?? '').toString().trim().isNotEmpty;
+    final bool watchPartyReady = progressPct >= 75 || _isDraftReady || hasPreview || isLive || isEditorInvite;
+
+    if (!watchPartyReady) {
+      return Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _cardBg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: _innerBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.lock_clock_rounded, color: _muted, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Live Watch Party Unlocks at 75% ($progressPct% done)',
+                        style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Once editor reaches 75% & shares the preview cut, play and confirm live together.',
+                        style: TextStyle(color: _muted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: (progressPct / 100.0).clamp(0.05, 1.0),
+                minHeight: 6,
+                backgroundColor: _innerBg,
+                color: _accent,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Future<void> openRoomWithAction(String? action) async {
+      if (action != null && orderNum.isNotEmpty) {
+        try {
+          await http.post(
+            Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/$action'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'role': 'CLIENT',
+              'name': customerName,
+              'controllerRole': 'CLIENT',
+            }),
+          );
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LiveSyncReviewRoomScreen(
+            order: _order,
+            currentRole: 'CLIENT',
+            currentUserName: customerName,
+          ),
+        ),
+      ).then((_) => _refreshOrderFromBackend(silent: true));
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isEditorInvite
+            ? const Color(0xFFFFEDD5)
+            : (isLive ? const Color(0xFFECFDF5) : _cardBg),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isLive
+              ? const Color(0xFF15803D)
+              : const Color(0xFFD95D24).withValues(alpha: isEditorInvite ? 0.9 : 0.45),
+          width: isEditorInvite || isLive ? 2 : 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF3E2A1E).withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isLive ? const Color(0xFFDCFCE7) : const Color(0xFFFFEDD5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isLive ? Icons.sensors_rounded : Icons.podcasts_rounded,
+                  color: isLive ? const Color(0xFF15803D) : const Color(0xFFD95D24),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isEditorInvite
+                          ? '🔴 ${_liveRequestedByName.isNotEmpty ? _liveRequestedByName : editorName} invited you to Live Stream!'
+                          : (isLive
+                              ? '🟢 Live Stream Active Now!'
+                              : (isMyRequest
+                                  ? '⏳ Waiting for $editorName to Accept Live...'
+                                  : '🔴 Live Watch Party & Voice Notes')),
+                      style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isEditorInvite
+                          ? 'Tap Accept & Start to watch and chat live together'
+                          : (isLive
+                              ? 'Both Client & Editor connected — tap Join Live'
+                              : 'Request editor to stream live or watch footage together'),
+                      style: const TextStyle(color: _muted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (isEditorInvite) ...[
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => openRoomWithAction('accept-live'),
+                    icon: const Icon(Icons.play_circle_fill_rounded, size: 17),
+                    label: const Text('Accept & Join Live', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF15803D),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      await http.post(Uri.parse('http://localhost:8080/api/orders/$orderNum/sync-room/decline-live'));
+                    } catch (_) {}
+                    _refreshOrderFromBackend(silent: true);
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _ink,
+                    side: const BorderSide(color: _border),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('Decline', style: TextStyle(fontSize: 12)),
+                ),
+              ] else ...[
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => openRoomWithAction(isLive || isMyRequest ? null : 'request-live'),
+                    icon: Icon(isLive ? Icons.sensors_rounded : Icons.podcasts_rounded, size: 16),
+                    label: Text(
+                      isLive
+                          ? 'Join Live Session'
+                          : (isMyRequest ? 'Open Waiting Room' : 'Start Live Request'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isLive ? const Color(0xFF15803D) : const Color(0xFFD95D24),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineSection(List<Map<String, String>> steps) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: _border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Live Order Pipeline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _ink)),
+          const SizedBox(height: 4),
+          const Text('Synced directly with backend PostgreSQL order state', style: TextStyle(fontSize: 12, color: _muted)),
+          const SizedBox(height: 20),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: steps.length,
+            itemBuilder: (context, index) {
+              final step = steps[index];
+              final isLast = index == steps.length - 1;
+              final isCompleted = step['status'] == 'COMPLETED';
+              final isInProgress = step['status'] == 'IN_PROGRESS';
+
+              final Color dotColor = isCompleted ? const Color(0xFF15803D) : (isInProgress ? _accent : _border);
+              final Color lineColor = isCompleted ? const Color(0xFF15803D) : _border;
+
+              Widget dotChild;
+              if (isCompleted) {
+                dotChild = const Icon(Icons.check, size: 15, color: Color(0xFF15803D));
+              } else if (isInProgress) {
+                dotChild = const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: _accent));
+              } else {
+                dotChild = Text('${index + 1}', style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.bold));
+              }
+
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: dotColor.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: dotColor, width: 2),
+                          ),
+                          child: Center(child: dotChild),
+                        ),
+                        if (!isLast) Expanded(child: Container(width: 2, color: lineColor, margin: const EdgeInsets.symmetric(vertical: 4))),
+                      ],
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: isLast ? 0 : 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    step['title'] ?? '',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: isCompleted || isInProgress ? _ink : _muted),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  step['time'] ?? '',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isInProgress ? _accent : _muted),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(step['desc'] ?? '', style: const TextStyle(fontSize: 12, color: _muted)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditorCard(String editorName, String orderNum) {
+    final initials = editorName.trim().isNotEmpty
+        ? editorName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join()
+        : 'ED';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: _border)),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: const Color(0xFFFFEDD5),
+            child: Text(initials, style: const TextStyle(color: _accent, fontWeight: FontWeight.bold, fontSize: 16)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 15)),
+                Text('Assigned Editor • #${_order['orderNumber']}', style: const TextStyle(color: _muted, fontSize: 12)),
+              ],
+            ),
+          ),
+          if (!_isCompleted && !_isCancelled)
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName)),
+                );
+              },
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: _accent),
+              label: const Text('Chat', style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: _accent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProjectDetailsCard(String price) {
+    final voiceUrl = (_order['voiceInstructionUrl'] ?? '').toString().trim();
+    final voiceDur = (_order['voiceInstructionDurationSeconds'] is num)
+        ? (_order['voiceInstructionDurationSeconds'] as num).toInt()
+        : 0;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: _border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Order Details', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _ink)),
+          const SizedBox(height: 12),
+          _detailRow(Icons.video_file_rounded, 'Source Clip', (_order['mainVideoFilename'] ?? '—').toString()),
+          _detailRow(Icons.notes_rounded, 'Instructions', (_order['instructions'] ?? '—').toString()),
+          if (voiceUrl.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _innerBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.mic_rounded, size: 18, color: _accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Voice Instruction (${voiceDur > 0 ? '${voiceDur}s' : 'Audio'})',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _ink),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      if (_isPlayingVoiceBrief) {
+                        AudioVoiceService.stop();
+                        setState(() => _isPlayingVoiceBrief = false);
+                      } else {
+                        setState(() => _isPlayingVoiceBrief = true);
+                        AudioVoiceService.speakOrPlay(
+                          text: '',
+                          audioUrl: voiceUrl,
+                          onEnded: () {
+                            if (mounted) setState(() => _isPlayingVoiceBrief = false);
+                          },
+                        );
+                      }
+                    },
+                    icon: Icon(_isPlayingVoiceBrief ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 16),
+                    label: Text(_isPlayingVoiceBrief ? 'Stop' : 'Play', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _isPlayingVoiceBrief ? const Color(0xFF15803D) : _accent,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          _detailRow(Icons.payments_rounded, 'Total Price', '₹$price'),
+          _detailRow(
+            Icons.shield_rounded,
+            'Escrow Status',
+            (_order['paymentStatus'] ?? 'PAID_HELD').toString().toUpperCase() == 'RELEASED'
+                ? 'Released to Editor on Client Approval'
+                : ((_order['paymentStatus'] ?? '').toString().toUpperCase() == 'REFUNDED'
+                    ? 'Refunded to EditGo Wallet'
+                    : ((_order['paymentStatus'] ?? '').toString().toUpperCase() == 'DISPUTED'
+                        ? 'Frozen in Dispute (Admin Review)'
+                        : 'Held safely in EditGo Escrow until Approve')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: _accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 11, color: _muted)),
+                Text(value, style: const TextStyle(fontSize: 13, color: _ink, fontWeight: FontWeight.w500)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomActions() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: const BoxDecoration(color: _cardBg, border: Border(top: BorderSide(color: _border))),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _ink,
+                side: const BorderSide(color: _border),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Back to Home'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: () => _refreshOrderFromBackend(),
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: const Text('Sync Live Status', style: TextStyle(fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _accent,
+                foregroundColor: _cardBg,
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDraftReadyBanner() {
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _innerBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF15803D), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(color: Color(0xFFDCFCE7), shape: BoxShape.circle),
+            child: const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF15803D), size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_isCompleted ? 'Final Master Delivered!' : 'Draft Video Delivered!', style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 14)),
+                const SizedBox(height: 2),
+                Text(
+                  _isCompleted
+                      ? (_order['deliveryNotes'] ?? 'Master HD approved & payment released.').toString()
+                      : ((_order['paymentStatus'] ?? '').toString().toUpperCase() == 'DISPUTED'
+                          ? 'Escrow frozen in dispute — Admin reviewing your report.'
+                          : 'Watch preview, approve to unlock HD download (auto-approves in 24h).'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _muted, fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => DraftReviewScreen(orderData: _order)),
+              ).then((_) => _refreshOrderFromBackend(silent: true));
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF15803D),
+              foregroundColor: _cardBg,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Review', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          ),
+        ],
+      ),
+    );
+  }
+}

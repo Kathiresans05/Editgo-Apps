@@ -42,6 +42,7 @@ public class SecurityConfig {
                     "/api/auth/register",
                     "/api/auth/forgot-password",
                     "/api/auth/reset-password",
+                    "/api/health",
                     "/ws/**",
                     "/error"
                 ).permitAll()

@@ -1,0 +1,13 @@
+.gradle/
+build/
+build_old_*/
+bin/
+out/
+uploads/
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+.env
+*.log

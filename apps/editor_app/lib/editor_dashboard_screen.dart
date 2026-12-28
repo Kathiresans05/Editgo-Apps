@@ -842,15 +842,17 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                           child: OutlinedButton.icon(
                             onPressed: () {
                               Navigator.pop(ctx);
-                              WebDownloadHelper.downloadUrl(
-                                showDraft ? resolvedDraftStreamUrl : rawDownloadUrl,
-                                filename.isNotEmpty ? filename : 'order_${orderNum}_video.mp4',
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: const Color(0xFF9F1239),
-                                  content: Text('Downloading "$filename"...'),
-                                ),
+                              final targetUrl = showDraft
+                                  ? resolvedDraftStreamUrl.replaceFirst('/api/media/stream/', '/api/media/download/')
+                                  : rawDownloadUrl;
+                              final targetName = showDraft
+                                  ? 'EditGo_${orderNum}_Draft.mp4'
+                                  : (filename.isNotEmpty ? filename : 'order_${orderNum}_video.mp4');
+                              WebDownloadHelper.downloadWithUI(
+                                this.context,
+                                targetUrl,
+                                targetName,
+                                title: showDraft ? 'Downloading Draft Cut' : 'Downloading Client Footage',
                               );
                             },
                             icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF9F1239)),
@@ -1148,9 +1150,11 @@ Status: ${order['status'] ?? ''}
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        WebDownloadHelper.downloadUrl(downloadUrl, fileName);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(backgroundColor: Colors.green, content: Text('Downloading $fileName...')),
+                        WebDownloadHelper.downloadWithUI(
+                          this.context,
+                          downloadUrl,
+                          fileName,
+                          title: 'Downloading Reference Clip',
                         );
                       },
                       icon: const Icon(Icons.download_rounded, size: 16, color: Colors.white),

@@ -363,16 +363,17 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      UserDownloadHelper.downloadUrl(downloadUrl, fileName);
+                    onPressed: () async {
                       Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: const Color(0xFF15803D),
-                          content: Text('Downloading $fileName...'),
-                        ),
+                      await UserDownloadHelper.downloadWithUI(
+                        context,
+                        downloadUrl,
+                        fileName,
+                        title: 'Downloading Master HD',
                       );
-                      Navigator.pop(context, true);
+                      if (mounted) {
+                        Navigator.pop(context, true);
+                      }
                     },
                     icon: const Icon(Icons.download_rounded, color: Colors.white),
                     style: ElevatedButton.styleFrom(
@@ -764,9 +765,11 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                               child: ElevatedButton.icon(
                                 onPressed: () {
                                   final fn = Uri.parse(downloadUrl).pathSegments.last;
-                                  UserDownloadHelper.downloadUrl(downloadUrl, fn);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(backgroundColor: const Color(0xFF15803D), content: Text('Downloading $fn...')),
+                                  UserDownloadHelper.downloadWithUI(
+                                    context,
+                                    downloadUrl,
+                                    fn,
+                                    title: 'Downloading Master HD',
                                   );
                                 },
                                 icon: const Icon(Icons.download_rounded, size: 16, color: Colors.white),

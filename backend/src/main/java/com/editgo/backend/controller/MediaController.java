@@ -40,10 +40,17 @@ public class MediaController {
     @GetMapping("/download/{fileName:.+}")
     public ResponseEntity<Resource> downloadFile(@PathVariable String fileName) {
         Resource resource = mediaService.loadFileAsResource(fileName);
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"");
+        try {
+            long len = resource.contentLength();
+            if (len >= 0) {
+                builder.contentLength(len);
+            }
+        } catch (IOException ignored) {}
+        return builder.body(resource);
     }
 
     @GetMapping("/image/{fileName:.+}")

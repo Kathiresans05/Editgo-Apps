@@ -2,8 +2,9 @@
 import 'dart:convert';
 import 'dart:html' as html;
 import 'download_service_stub.dart';
+import 'download_types.dart';
 
-class WebDownloadServiceImpl implements DownloadServiceImpl {
+class WebDownloadServiceImpl extends DownloadServiceImpl {
   @override
   Future<String?> downloadUrl(String url, String filename) async {
     try {
@@ -13,11 +14,27 @@ class WebDownloadServiceImpl implements DownloadServiceImpl {
       html.document.body?.append(anchor);
       anchor.click();
       anchor.remove();
-      return 'Downloads/';
+      return 'Browser Downloads folder';
     } catch (_) {
       html.window.open(url, '_blank');
-      return 'Downloads/';
+      return 'Browser Downloads folder';
     }
+  }
+
+  @override
+  Future<DownloadProgressState> downloadUrlStream(
+    String url,
+    String filename, {
+    required void Function(DownloadProgressState state) onProgress,
+    DownloadHandle? handle,
+  }) async {
+    await downloadUrl(url, filename);
+    const done = DownloadProgressState(
+      isDone: true,
+      savedPath: 'Browser Downloads folder',
+    );
+    onProgress(done);
+    return done;
   }
 
   @override

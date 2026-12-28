@@ -42,7 +42,7 @@ class EditGoApp extends StatelessWidget {
           ),
         ),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.orange,
+          seedColor: const Color(0xFF2563EB),
           brightness: Brightness.light,
         ),
         useMaterial3: true,
@@ -148,14 +148,13 @@ class _HomePageState extends State<HomePage> {
   static const _border = Color(0xFFE2E8F0);
   static const _ink = Color(0xFF0F172A);
   static const _muted = Color(0xFF64748B);
-  static const _accent = Color(0xFFF97316);
+  static const _accent = Color(0xFF2563EB);
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
-  final TextEditingController _searchCtrl = TextEditingController();
 
   String _userName = '';
   String _userEmail = '';
-  String _searchQuery = '';
+  final String _searchQuery = '';
   List<dynamic> _myOrders = [];
   List<dynamic> _allCompletedOrders = [];
   List<dynamic> _deals = [];
@@ -212,7 +211,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _livePollTimer?.cancel();
-    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -425,7 +423,6 @@ class _HomePageState extends State<HomePage> {
             return text.contains(q);
           }).toList();
 
-    final firstName = _userName.trim().isNotEmpty ? _userName.trim().split(' ').first : 'Creator';
     final initials = _userName.trim().isNotEmpty
         ? _userName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join()
         : 'U';
@@ -442,133 +439,61 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: _canvasBg,
       appBar: _navIndex == 0
           ? PreferredSize(
-        preferredSize: const Size.fromHeight(120),
+        preferredSize: const Size.fromHeight(64),
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+              colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFEA580C).withValues(alpha: 0.24),
+                color: const Color(0xFF1E3A8A).withValues(alpha: 0.24),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
           child: SafeArea(
+            bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.movie_creation_rounded, color: Colors.white, size: 24),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                const Text(
-                                  'EditGo',
-                                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic),
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    '• Hi $firstName',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '$onlineEditorsCount Online',
-                                        style: const TextStyle(color: Color(0xFF15803D), fontSize: 10, fontWeight: FontWeight.w800),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 22),
-                        tooltip: 'My Orders',
-                        onPressed: () => setState(() {
-                          _tabRefreshTick++;
-                          _navIndex = 2;
-                        }),
-                      ),
-                      const SizedBox(width: 2),
-                      GestureDetector(
-                        onTap: () => setState(() {
-                          _tabRefreshTick++;
-                          _navIndex = 4;
-                        }),
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: Colors.white,
-                          child: Text(initials, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 12)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  // Working Live Search Bar (Crisp White like Image 1)
                   Container(
-                    height: 42,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.search_rounded, size: 20, color: _muted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchCtrl,
-                            onChanged: (v) => setState(() => _searchQuery = v),
-                            style: const TextStyle(fontSize: 13.5, color: _ink),
-                            decoration: const InputDecoration(
-                              hintText: 'Search Reels, Premiere Pro, or Editor name...',
-                              hintStyle: TextStyle(fontSize: 13, color: _muted),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ),
-                        if (_searchQuery.isNotEmpty)
-                          GestureDetector(
-                            onTap: () {
-                              _searchCtrl.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            child: const Icon(Icons.close_rounded, size: 18, color: _muted),
-                          ),
-                      ],
+                    child: const Icon(Icons.movie_creation_rounded, color: Colors.white, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'EditGo',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      fontStyle: FontStyle.italic,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      _tabRefreshTick++;
+                      _navIndex = 4;
+                    }),
+                    child: CircleAvatar(
+                      radius: 17,
+                      backgroundColor: Colors.white,
+                      child: Text(
+                        initials,
+                        style: const TextStyle(color: Color(0xFF1E3A8A), fontWeight: FontWeight.w900, fontSize: 13),
+                      ),
                     ),
                   ),
                 ],
@@ -648,7 +573,7 @@ class _HomePageState extends State<HomePage> {
                           final code = (promo['code'] ?? 'EDITGO50').toString();
                           final disc = (promo['discountAmount'] is num) ? (promo['discountAmount'] as num).toInt() : 50;
                           final minAmt = (promo['minOrderAmount'] is num) ? (promo['minOrderAmount'] as num).toInt() : 150;
-                          final colors = [Colors.deepOrange, Colors.teal, Colors.pink];
+                          final colors = [const Color(0xFF2563EB), const Color(0xFF0D9488), const Color(0xFF4F46E5)];
                           return _buildClickablePromoCard(code, disc, minAmt, colors[idx % colors.length]);
                         },
                       ),
@@ -710,8 +635,8 @@ class _HomePageState extends State<HomePage> {
                               maxSec.toInt(),
                               '${item['etaMinutes'] ?? 20}m',
                               _serviceIcon(item['iconName']?.toString()),
-                              _parseHexColor(item['bgColorHex']?.toString(), const Color(0xFFFFEDD5)),
-                              _parseHexColor(item['fgColorHex']?.toString(), const Color(0xFFC2410C)),
+                              _parseHexColor(item['bgColorHex']?.toString(), const Color(0xFFDBEAFE)),
+                              _parseHexColor(item['fgColorHex']?.toString(), const Color(0xFF1E40AF)),
                               imageUrl: item['imageUrl']?.toString(),
                             );
                           },
@@ -1012,10 +937,10 @@ class _HomePageState extends State<HomePage> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isLive ? const Color(0xFFECFDF5) : const Color(0xFFFFEDD5),
+        color: isLive ? const Color(0xFFECFDF5) : const Color(0xFFDBEAFE),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isLive ? const Color(0xFF15803D) : const Color(0xFFD95D24),
+          color: isLive ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
           width: 1.5,
         ),
       ),
@@ -1023,7 +948,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Icon(
             isLive ? Icons.sensors_rounded : Icons.podcasts_rounded,
-            color: isLive ? const Color(0xFF15803D) : const Color(0xFFD95D24),
+            color: isLive ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
             size: 24,
           ),
           const SizedBox(width: 10),
@@ -1109,7 +1034,7 @@ class _HomePageState extends State<HomePage> {
           gradient: LinearGradient(
             colors: isDraftReady
                 ? [const Color(0xFF15803D), const Color(0xFF166534)]
-                : [const Color(0xFFD95D24), const Color(0xFFB45309)],
+                : [const Color(0xFF1E3A8A), const Color(0xFF2563EB)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1175,12 +1100,12 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF1A0B05).withValues(alpha: 0.30),
+                color: const Color(0xFF090F26).withValues(alpha: 0.34),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
               BoxShadow(
-                color: const Color(0xFFEA580C).withValues(alpha: 0.16),
+                color: const Color(0xFF2563EB).withValues(alpha: 0.22),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -1192,23 +1117,23 @@ class _HomePageState extends State<HomePage> {
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [
-                    Color(0xFF471C0B),
-                    Color(0xFF2C1309),
-                    Color(0xFF230E06),
+                    Color(0xFF1E3A8A),
+                    Color(0xFF111B3A),
+                    Color(0xFF0B132B),
                   ],
                   stops: [0.0, 0.52, 1.0],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: Colors.white.withValues(alpha: 0.16),
                   width: 1.2,
                 ),
                 borderRadius: BorderRadius.circular(22),
               ),
               child: Stack(
                 children: [
-                  // Warm radial studio backlight behind 3D objects
+                  // Cool electric-blue studio backlight behind 3D objects
                   Positioned(
                     right: -24,
                     top: -24,
@@ -1219,8 +1144,8 @@ class _HomePageState extends State<HomePage> {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xFFF97316).withValues(alpha: 0.28),
-                            const Color(0xFFEA580C).withValues(alpha: 0.08),
+                            const Color(0xFF3B82F6).withValues(alpha: 0.30),
+                            const Color(0xFF2563EB).withValues(alpha: 0.08),
                             Colors.transparent,
                           ],
                         ),
@@ -1259,8 +1184,8 @@ class _HomePageState extends State<HomePage> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            const Color(0xFF2C1309).withValues(alpha: 0.92),
-                            const Color(0xFF2C1309).withValues(alpha: 0.58),
+                            const Color(0xFF111B3A).withValues(alpha: 0.92),
+                            const Color(0xFF111B3A).withValues(alpha: 0.58),
                             Colors.transparent,
                           ],
                           stops: const [0.0, 0.52, 0.85],
@@ -1299,12 +1224,12 @@ class _HomePageState extends State<HomePage> {
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                              colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                             ),
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFEA580C).withValues(alpha: 0.40),
+                                color: const Color(0xFF1E3A8A).withValues(alpha: 0.40),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -1349,11 +1274,11 @@ class _HomePageState extends State<HomePage> {
                               width: 7,
                               height: 7,
                               decoration: BoxDecoration(
-                                color: hasOnline ? const Color(0xFF22C55E) : const Color(0xFFFDBA74),
+                                color: hasOnline ? const Color(0xFF22C55E) : const Color(0xFF93C5FD),
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: (hasOnline ? const Color(0xFF22C55E) : const Color(0xFFFDBA74))
+                                    color: (hasOnline ? const Color(0xFF22C55E) : const Color(0xFF93C5FD))
                                         .withValues(alpha: 0.65),
                                     blurRadius: 6,
                                   ),
@@ -1365,7 +1290,7 @@ class _HomePageState extends State<HomePage> {
                               child: Text(
                                 '$onlineCount verified editors ready right now.',
                                 style: const TextStyle(
-                                  color: Color(0xFFFED7AA),
+                                  color: Color(0xFFBFDBFE),
                                   fontSize: 11.8,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1383,18 +1308,18 @@ class _HomePageState extends State<HomePage> {
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFFFF8A2B), Color(0xFFEA580C)],
+                                  colors: [Color(0xFF3B82F6), Color(0xFF1E3A8A)],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border(
                                   top: BorderSide(color: Colors.white.withValues(alpha: 0.42), width: 1),
-                                  bottom: const BorderSide(color: Color(0xFF9A3412), width: 3),
+                                  bottom: const BorderSide(color: Color(0xFF1E3A8A), width: 3),
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFFEA580C).withValues(alpha: 0.45),
+                                    color: const Color(0xFF1E3A8A).withValues(alpha: 0.45),
                                     blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),
@@ -1564,8 +1489,8 @@ class _HomePageState extends State<HomePage> {
       maxSec.toInt(),
       '${item['etaMinutes'] ?? 20}m',
       _serviceIcon(item['iconName']?.toString()),
-      _parseHexColor(item['bgColorHex']?.toString(), const Color(0xFFFFEDD5)),
-      _parseHexColor(item['fgColorHex']?.toString(), const Color(0xFFC2410C)),
+      _parseHexColor(item['bgColorHex']?.toString(), const Color(0xFFDBEAFE)),
+      _parseHexColor(item['fgColorHex']?.toString(), const Color(0xFF1E40AF)),
       imageUrl: item['imageUrl']?.toString(),
       onBeforeSelect: onBeforeSelect,
     );
@@ -2010,8 +1935,8 @@ class _HomePageState extends State<HomePage> {
     final headerColors = isOff
         ? [const Color(0xFF1E293B), const Color(0xFF334155)]
         : (isBusy
-            ? [const Color(0xFFB45309), const Color(0xFFEA580C)]
-            : [const Color(0xFF9A3412), const Color(0xFFEA580C)]);
+            ? [const Color(0xFFB45309), const Color(0xFF1E3A8A)]
+            : [const Color(0xFF1E3A8A), const Color(0xFF2563EB)]);
 
     return InkWell(
       onTap: isOff ? () => _openEditorsDirectory('Insta Reels') : () => _openRapidStudio(editor: ed),
@@ -2023,7 +1948,7 @@ class _HomePageState extends State<HomePage> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: (isOff ? const Color(0xFF0F172A) : const Color(0xFFEA580C)).withValues(alpha: isOff ? 0.10 : 0.18),
+              color: (isOff ? const Color(0xFF0F172A) : const Color(0xFF1E3A8A)).withValues(alpha: isOff ? 0.10 : 0.18),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -2036,7 +1961,7 @@ class _HomePageState extends State<HomePage> {
               color: _cardBg,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isOff ? const Color(0xFFE2E8F0) : const Color(0xFFFED7AA),
+                color: isOff ? const Color(0xFFE2E8F0) : const Color(0xFFBFDBFE),
                 width: 1.2,
               ),
             ),
@@ -2064,7 +1989,7 @@ class _HomePageState extends State<HomePage> {
                               gradient: LinearGradient(
                                 colors: isOff
                                     ? [const Color(0xFF94A3B8), const Color(0xFFCBD5E1)]
-                                    : [const Color(0xFFFDE047), const Color(0xFFFB923C)],
+                                    : [const Color(0xFFFDE047), const Color(0xFF2563EB)],
                               ),
                               boxShadow: [
                                 BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 3)),
@@ -2072,12 +1997,12 @@ class _HomePageState extends State<HomePage> {
                             ),
                             child: CircleAvatar(
                               radius: 21,
-                              backgroundColor: const Color(0xFFFFF7ED),
+                              backgroundColor: const Color(0xFFEFF6FF),
                               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
                               child: photoUrl == null
                                   ? Text(
                                       initials.isEmpty ? 'E' : initials,
-                                      style: const TextStyle(color: Color(0xFFC2410C), fontWeight: FontWeight.w900, fontSize: 14),
+                                      style: const TextStyle(color: Color(0xFF1E40AF), fontWeight: FontWeight.w900, fontSize: 14),
                                     )
                                   : null,
                             ),
@@ -2165,10 +2090,10 @@ class _HomePageState extends State<HomePage> {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFEDD5),
+                              color: const Color(0xFFDBEAFE),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Icon(Icons.movie_filter_rounded, size: 12, color: Color(0xFFEA580C)),
+                            child: const Icon(Icons.movie_filter_rounded, size: 12, color: Color(0xFF1E3A8A)),
                           ),
                           const SizedBox(width: 7),
                           Expanded(
@@ -2192,13 +2117,13 @@ class _HomePageState extends State<HomePage> {
                             itemBuilder: (_, idx) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF7ED),
+                                color: const Color(0xFFEFF6FF),
                                 borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: const Color(0xFFFDBA74)),
+                                border: Border.all(color: const Color(0xFF93C5FD)),
                               ),
                               child: Text(
                                 swTags[idx],
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF1E3A8A)),
                               ),
                             ),
                           ),
@@ -2243,20 +2168,20 @@ class _HomePageState extends State<HomePage> {
                                 ? [const Color(0xFF334155), const Color(0xFF1E293B)]
                                 : (isBusy
                                     ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
-                                    : [const Color(0xFFFF8A2B), const Color(0xFFEA580C)]),
+                                    : [const Color(0xFF3B82F6), const Color(0xFF1E3A8A)]),
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           ),
                           borderRadius: BorderRadius.circular(10),
                           border: Border(
                             bottom: BorderSide(
-                              color: isOff ? const Color(0xFF0F172A) : const Color(0xFF9A3412),
+                              color: isOff ? const Color(0xFF0F172A) : const Color(0xFF1E3A8A),
                               width: 2.5,
                             ),
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: (isOff ? const Color(0xFF1E293B) : const Color(0xFFEA580C)).withValues(alpha: 0.28),
+                              color: (isOff ? const Color(0xFF1E293B) : const Color(0xFF1E3A8A)).withValues(alpha: 0.28),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -2491,10 +2416,10 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   CircleAvatar(
                     radius: 17,
-                    backgroundColor: const Color(0xFFFFEDD5),
+                    backgroundColor: const Color(0xFFDBEAFE),
                     child: Text(
                       clientName[0].toUpperCase(),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFC2410C)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF1E40AF)),
                     ),
                   ),
                   const SizedBox(width: 9),
@@ -2544,12 +2469,12 @@ class _HomePageState extends State<HomePage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEDD5),
+                      color: const Color(0xFFDBEAFE),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       cat,
-                      style: const TextStyle(color: Color(0xFFC2410C), fontSize: 10, fontWeight: FontWeight.w800),
+                      style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 10, fontWeight: FontWeight.w800),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -2625,14 +2550,14 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFEA580C).withValues(alpha: 0.26),
+                  color: const Color(0xFF1E3A8A).withValues(alpha: 0.26),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -2667,7 +2592,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                               SizedBox(height: 2),
                               Text(
                                 'Tap any style to launch Rapid Studio',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFEDD5), fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFFDBEAFE), fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -2683,7 +2608,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                           ),
                           child: Text(
                             '${filtered.length} Styles',
-                            style: const TextStyle(color: Color(0xFFC2410C), fontSize: 11, fontWeight: FontWeight.w900),
+                            style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 11, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ],
@@ -2705,7 +2630,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                         decoration: InputDecoration(
                           hintText: 'Search Reels, Posters, Vlogs, Thumbnails...',
                           hintStyle: const TextStyle(fontSize: 13, color: _HomePageState._muted),
-                          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFFEA580C)),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF1E3A8A)),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded, size: 18, color: _HomePageState._muted),
@@ -2864,7 +2789,7 @@ class _MustTryPackageStoryBannerState extends State<_MustTryPackageStoryBanner> 
       return (
         asset: 'assets/images/cat_shorts.jpg',
         studioBg: const Color(0xFFFCE2BE),
-        accentTint: const Color(0xFFC2410C),
+        accentTint: const Color(0xFF1E40AF),
         perks: const ['Viral Hook Captions', '20m Fast Turnaround'],
       );
     }
@@ -3140,7 +3065,7 @@ class _MustTryPackageStoryBannerState extends State<_MustTryPackageStoryBanner> 
                                     BoxShadow(color: Colors.black.withValues(alpha: 0.24), blurRadius: 8, offset: const Offset(0, 3)),
                                   ],
                                 ),
-                                child: const Icon(Icons.chevron_right_rounded, color: Color(0xFFC2410C), size: 28),
+                                child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF1E40AF), size: 28),
                               ),
                             ],
                           ),

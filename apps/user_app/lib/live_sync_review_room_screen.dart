@@ -838,8 +838,8 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFFFFEDD5), borderRadius: BorderRadius.circular(6)),
-                              child: Text(orderNum, style: const TextStyle(color: Color(0xFFC2410C), fontSize: 10, fontWeight: FontWeight.bold)),
+                              decoration: BoxDecoration(color: const Color(0xFFDBEAFE), borderRadius: BorderRadius.circular(6)),
+                              child: Text(orderNum, style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 10, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
@@ -858,10 +858,10 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: _controllerRole == widget.currentRole ? const Color(0xFFECFDF5) : const Color(0xFFFFF7ED),
+                        color: _controllerRole == widget.currentRole ? const Color(0xFFECFDF5) : const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: _controllerRole == widget.currentRole ? const Color(0xFF10B981) : const Color(0xFFF97316),
+                          color: _controllerRole == widget.currentRole ? const Color(0xFF10B981) : const Color(0xFF2563EB),
                         ),
                       ),
                       child: Row(
@@ -869,14 +869,14 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                         children: [
                           Icon(
                             Icons.gamepad_rounded,
-                            color: _controllerRole == widget.currentRole ? const Color(0xFF059669) : const Color(0xFFEA580C),
+                            color: _controllerRole == widget.currentRole ? const Color(0xFF059669) : const Color(0xFF1E3A8A),
                             size: 14,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             _controllerRole == widget.currentRole ? 'You Control' : 'Peer Controls',
                             style: TextStyle(
-                              color: _controllerRole == widget.currentRole ? const Color(0xFF059669) : const Color(0xFFEA580C),
+                              color: _controllerRole == widget.currentRole ? const Color(0xFF059669) : const Color(0xFF1E3A8A),
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
@@ -967,7 +967,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
       bgColor = const Color(0xFF14532D);
       title = 'LIVE STREAM TOGETHER';
     } else if (isPeerRequest) {
-      bgColor = const Color(0xFF9A3412);
+      bgColor = const Color(0xFF1E3A8A);
       title = '${_requestedByName.isNotEmpty ? _requestedByName : 'Editor'} invited you to Live!';
     } else if (isMyRequest) {
       bgColor = const Color(0xFF78350F);
@@ -982,7 +982,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
         children: [
           Icon(
             isLive ? Icons.sensors_rounded : Icons.live_tv_rounded,
-            color: isLive ? Colors.greenAccent : const Color(0xFFFFEDD5),
+            color: isLive ? Colors.greenAccent : const Color(0xFFDBEAFE),
             size: 16,
           ),
           const SizedBox(width: 8),
@@ -1074,7 +1074,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 15),
               label: Text(_isPlaying ? 'Pause' : 'Play', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD95D24),
+                backgroundColor: const Color(0xFF1E40AF),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 minimumSize: Size.zero,
@@ -1107,7 +1107,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               icon: const Icon(Icons.podcasts_rounded, size: 14),
               label: const Text('Request Live Stream', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD95D24),
+                backgroundColor: const Color(0xFF1E40AF),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 minimumSize: Size.zero,
@@ -1185,7 +1185,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD95D24), size: 28),
+                        const Icon(Icons.hourglass_top_rounded, color: Color(0xFF1E40AF), size: 28),
                         const SizedBox(height: 8),
                         const Text(
                           'Waiting for Editor\'s Edited Draft',
@@ -1203,7 +1203,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                           OutlinedButton(
                             onPressed: () => setState(() => _previewRawClip = true),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFFFEDD5),
+                              foregroundColor: const Color(0xFFDBEAFE),
                               side: const BorderSide(color: Colors.white24),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               minimumSize: Size.zero,
@@ -1231,7 +1231,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 border: Border.all(
                   color: (hasEditedDraft && !showingRaw)
                       ? Colors.greenAccent.withValues(alpha: 0.45)
-                      : Colors.orangeAccent.withValues(alpha: 0.45),
+                      : Colors.blueAccent.withValues(alpha: 0.45),
                 ),
               ),
               child: Row(
@@ -1240,7 +1240,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                     width: 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: (hasEditedDraft && !showingRaw) ? Colors.greenAccent : Colors.orangeAccent,
+                      color: (hasEditedDraft && !showingRaw) ? Colors.greenAccent : Colors.blueAccent,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -1250,7 +1250,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                         ? 'EDITED DRAFT'
                         : (showingRaw ? 'RAW CLIP' : 'SYNC READY'),
                     style: TextStyle(
-                      color: (hasEditedDraft && !showingRaw) ? Colors.greenAccent : Colors.orangeAccent,
+                      color: (hasEditedDraft && !showingRaw) ? Colors.greenAccent : Colors.blueAccent,
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1327,7 +1327,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                           trackHeight: 4,
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                          activeTrackColor: const Color(0xFFD95D24),
+                          activeTrackColor: const Color(0xFF1E40AF),
                           inactiveTrackColor: Colors.white24,
                           thumbColor: Colors.white,
                         ),
@@ -1462,7 +1462,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
-                  color: _activeCollabTab == 0 ? const Color(0xFFD95D24) : const Color(0xFFF3ECE2),
+                  color: _activeCollabTab == 0 ? const Color(0xFF1E40AF) : const Color(0xFFF3ECE2),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -1501,7 +1501,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
-                  color: _activeCollabTab == 1 ? const Color(0xFFD95D24) : const Color(0xFFF3ECE2),
+                  color: _activeCollabTab == 1 ? const Color(0xFF1E40AF) : const Color(0xFFF3ECE2),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -1558,7 +1558,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFD95D24) : const Color(0xFFF3ECE2),
+          color: isSelected ? const Color(0xFF1E40AF) : const Color(0xFFF3ECE2),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -1707,7 +1707,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                   constraints: const BoxConstraints(),
                   icon: Icon(
                     isPlayingThis ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                    color: const Color(0xFFD95D24),
+                    color: const Color(0xFF1E40AF),
                   ),
                   onPressed: () => _toggleVoiceNotePlay(vn),
                 ),
@@ -1721,7 +1721,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                         width: 3.5,
                         height: animatedHeight,
                         decoration: BoxDecoration(
-                          color: isPlayingThis ? const Color(0xFFD95D24) : const Color(0xFF94A3B8),
+                          color: isPlayingThis ? const Color(0xFF1E40AF) : const Color(0xFF94A3B8),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       );
@@ -1744,7 +1744,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
             decoration: BoxDecoration(
               color: const Color(0xFFEFE7DC),
               borderRadius: BorderRadius.circular(6),
-              border: const Border(left: BorderSide(color: Color(0xFFD95D24), width: 3)),
+              border: const Border(left: BorderSide(color: Color(0xFF1E40AF), width: 3)),
             ),
             child: Text(
               vn['transcription'] ?? 'Voice feedback snippet',
@@ -1793,7 +1793,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             constraints: const BoxConstraints(maxWidth: 280),
             decoration: BoxDecoration(
-              color: isMe ? const Color(0xFFD95D24) : const Color(0xFFF3ECE2),
+              color: isMe ? const Color(0xFF1E40AF) : const Color(0xFFF3ECE2),
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(14),
                 topRight: const Radius.circular(14),
@@ -1807,7 +1807,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 Text(
                   '$sender • ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
                   style: TextStyle(
-                    color: isMe ? const Color(0xFFFFEDD5) : const Color(0xFFD95D24),
+                    color: isMe ? const Color(0xFFDBEAFE) : const Color(0xFF1E40AF),
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1868,7 +1868,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFD95D24),
+                  color: Color(0xFF1E40AF),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
@@ -1901,7 +1901,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text('PIN AT', style: TextStyle(color: Color(0xFF6E5D53), fontSize: 8, fontWeight: FontWeight.bold)),
-                  Text(formatTimecode(_currentSecond), style: const TextStyle(color: Color(0xFFD95D24), fontSize: 11, fontWeight: FontWeight.bold)),
+                  Text(formatTimecode(_currentSecond), style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 11, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
@@ -1923,7 +1923,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                       icon: const Icon(Icons.mic_rounded, color: Colors.white, size: 18),
                       label: const Text('Hold / Tap to Record Voice Note', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD95D24),
+                        backgroundColor: const Color(0xFF1E40AF),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),

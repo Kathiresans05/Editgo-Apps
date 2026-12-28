@@ -294,13 +294,13 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFFFFEDD5) : const Color(0xFFF1F5F9),
+                        color: isSelected ? const Color(0xFFDBEAFE) : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         opt.$3,
                         size: 20,
-                        color: isSelected ? const Color(0xFFEA580C) : const Color(0xFF475569),
+                        color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF475569),
                       ),
                     ),
                     title: Text(
@@ -316,7 +316,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                       style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_circle_rounded, color: Color(0xFFEA580C))
+                        ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1E3A8A))
                         : null,
                     onTap: () {
                       setState(() => _sortBy = opt.$1);
@@ -387,13 +387,13 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: isOffline ? const Color(0xFFE2E8F0) : const Color(0xFFFFEDD5),
+                      backgroundColor: isOffline ? const Color(0xFFE2E8F0) : const Color(0xFFDBEAFE),
                       backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
                       child: photoUrl == null
                           ? Text(
                               name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
                               style: TextStyle(
-                                color: isOffline ? const Color(0xFF475569) : const Color(0xFFC2410C),
+                                color: isOffline ? const Color(0xFF475569) : const Color(0xFF1E40AF),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
@@ -546,7 +546,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFF97316), size: 24),
+                                const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF2563EB), size: 24),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Sample #${idx + 1}',
@@ -572,7 +572,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
-                        child: Center(child: CircularProgressIndicator(color: Color(0xFFEA580C), strokeWidth: 2.5)),
+                        child: Center(child: CircularProgressIndicator(color: Color(0xFF1E3A8A), strokeWidth: 2.5)),
                       );
                     }
                     final allOrders = snapshot.data ?? [];
@@ -617,10 +617,10 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFEDD5),
+                                  color: const Color(0xFFDBEAFE),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(Icons.play_arrow_rounded, color: Color(0xFFEA580C), size: 24),
+                                child: const Icon(Icons.play_arrow_rounded, color: Color(0xFF1E3A8A), size: 24),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -712,7 +712,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isBusy ? const Color(0xFFD97706) : const Color(0xFFEA580C),
+                            backgroundColor: isBusy ? const Color(0xFFD97706) : const Color(0xFF1E3A8A),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 14),
@@ -758,14 +758,14 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFEA580C).withValues(alpha: 0.26),
+                  color: const Color(0xFF1E3A8A).withValues(alpha: 0.26),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -858,7 +858,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.search_rounded, size: 20, color: Color(0xFFEA580C)),
+                          const Icon(Icons.search_rounded, size: 20, color: Color(0xFF1E3A8A)),
                           const SizedBox(width: 8),
                           Expanded(
                             child: TextField(
@@ -915,17 +915,17 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                   if (widget.onAutoMatchNext != null)
                     TextButton.icon(
                       onPressed: widget.onAutoMatchNext,
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFFEA580C)),
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFF1E3A8A)),
                       label: const Text(
                         'Auto-Match',
-                        style: TextStyle(color: Color(0xFFEA580C), fontSize: 11.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFF1E3A8A), fontSize: 11.5, fontWeight: FontWeight.bold),
                       ),
                       style: TextButton.styleFrom(
                         backgroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
-                          side: const BorderSide(color: Color(0xFFFDBA74)),
+                          side: const BorderSide(color: Color(0xFF93C5FD)),
                         ),
                       ),
                     ),
@@ -953,7 +953,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(color: Color(0xFFEA580C)),
+                        CircularProgressIndicator(color: Color(0xFF1E3A8A)),
                         SizedBox(height: 12),
                         Text(
                           'Loading live editors from backend...',
@@ -987,7 +987,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                 icon: const Icon(Icons.refresh_rounded, size: 16),
                                 label: const Text('Retry Connection'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFEA580C),
+                                  backgroundColor: const Color(0xFF1E3A8A),
                                   foregroundColor: Colors.white,
                                 ),
                               ),
@@ -1040,8 +1040,8 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                 icon: const Icon(Icons.refresh_rounded, size: 16),
                                 label: Text(_editors.isEmpty ? 'Refresh Live List' : 'Reset Filters'),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFEA580C),
-                                  side: const BorderSide(color: Color(0xFFEA580C)),
+                                  foregroundColor: const Color(0xFF1E3A8A),
+                                  side: const BorderSide(color: Color(0xFF1E3A8A)),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                               ),
@@ -1050,7 +1050,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                         ),
                       )
                     : RefreshIndicator(
-                        color: const Color(0xFFEA580C),
+                        color: const Color(0xFF1E3A8A),
                         onRefresh: _fetchEditors,
                         child: ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -1099,15 +1099,15 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
         label: Text(label),
         selected: isSelected,
         showCheckmark: isSelected,
-        checkmarkColor: const Color(0xFF9A3412),
-        selectedColor: const Color(0xFFFFEDD5),
+        checkmarkColor: const Color(0xFF1E3A8A),
+        selectedColor: const Color(0xFFDBEAFE),
         backgroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         side: BorderSide(
-          color: isSelected ? const Color(0xFFEA580C) : const Color(0xFFCBD5E1),
+          color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFFCBD5E1),
         ),
         labelStyle: TextStyle(
-          color: isSelected ? const Color(0xFF9A3412) : const Color(0xFF334155),
+          color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF334155),
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
         ),
@@ -1127,7 +1127,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
     if (upper.contains('MOTION') || upper.contains('WIZARD')) {
       return (const Color(0xFFD1FAE5), const Color(0xFF065F46));
     }
-    return (const Color(0xFFFFEDD5), const Color(0xFFC2410C));
+    return (const Color(0xFFDBEAFE), const Color(0xFF1E40AF));
   }
 
   Widget _buildProEditorCard(Map<String, dynamic> editor) {
@@ -1202,7 +1202,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                               border: Border.all(
                                 color: isOffline
                                     ? const Color(0xFFCBD5E1)
-                                    : (isBusy ? const Color(0xFFFCD34D) : const Color(0xFFFED7AA)),
+                                    : (isBusy ? const Color(0xFFFCD34D) : const Color(0xFFBFDBFE)),
                                 width: 1.5,
                               ),
                             ),
@@ -1210,7 +1210,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                               radius: 30,
                               backgroundColor: isOffline
                                   ? const Color(0xFFE2E8F0)
-                                  : (isBusy ? const Color(0xFFFEF3C7) : const Color(0xFFFFF7ED)),
+                                  : (isBusy ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
                               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
                               child: photoUrl == null
                                   ? Text(
@@ -1218,7 +1218,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                       style: TextStyle(
                                         color: isOffline
                                             ? const Color(0xFF64748B)
-                                            : (isBusy ? const Color(0xFFB45309) : const Color(0xFFC2410C)),
+                                            : (isBusy ? const Color(0xFFB45309) : const Color(0xFF1E40AF)),
                                         fontWeight: FontWeight.bold,
                                         fontSize: 20,
                                       ),
@@ -1422,7 +1422,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                             Icon(
                               Icons.bolt_rounded,
                               size: 15,
-                              color: isOffline ? const Color(0xFF64748B) : const Color(0xFFEA580C),
+                              color: isOffline ? const Color(0xFF64748B) : const Color(0xFF1E3A8A),
                             ),
                             const SizedBox(width: 3),
                             Flexible(
@@ -1430,7 +1430,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                 (editor['speed'] ?? '20 mins delivery').toString(),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: isOffline ? const Color(0xFF64748B) : const Color(0xFFC2410C),
+                                  color: isOffline ? const Color(0xFF64748B) : const Color(0xFF1E40AF),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1581,7 +1581,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: isBusy ? const Color(0xFFD97706) : const Color(0xFFEA580C),
+                                backgroundColor: isBusy ? const Color(0xFFD97706) : const Color(0xFF1E3A8A),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

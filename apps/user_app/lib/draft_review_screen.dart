@@ -26,7 +26,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
   static const _border = Color(0xFFE0D5C5);
   static const _ink = Color(0xFF241914);
   static const _muted = Color(0xFF6E5D53);
-  static const _accent = Color(0xFFD95D24);
+  static const _accent = Color(0xFF1E40AF);
 
   late Map<String, dynamic> _order;
   String _clientName = 'Client';
@@ -449,7 +449,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFEDD5),
+                            color: const Color(0xFFDBEAFE),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text('Revision ${revCount + 1} of 2', style: const TextStyle(color: _accent, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -616,10 +616,10 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEDD5),
+                    color: const Color(0xFFDBEAFE),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(versionLabel, style: const TextStyle(color: Color(0xFFC2410C), fontSize: 9.5, fontWeight: FontWeight.bold)),
+                  child: Text(versionLabel, style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 9.5, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -813,7 +813,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                           children: [
                             CircleAvatar(
                               radius: 18,
-                              backgroundColor: const Color(0xFFFFEDD5),
+                              backgroundColor: const Color(0xFFDBEAFE),
                               child: Text(
                                 _editorName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
                                 style: const TextStyle(color: _accent, fontWeight: FontWeight.bold, fontSize: 12),

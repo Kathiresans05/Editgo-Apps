@@ -499,13 +499,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEDD5),
+                color: const Color(0xFFDBEAFE),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 widget.categoryName,
                 style: const TextStyle(
-                  color: Color(0xFFC2410C),
+                  color: Color(0xFF1E40AF),
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                 ),
@@ -530,7 +530,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   _claySectionCard(
                     stepNumber: 1,
                     title: 'Upload Main Footage',
-                    accentColors: const [Color(0xFFFB923C), Color(0xFFEA580C)],
+                    accentColors: const [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                     child: _buildUploadDropzone(),
                   ),
 
@@ -608,11 +608,11 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF7ED),
-                                border: Border.all(color: const Color(0xFFFED7AA)),
+                                color: const Color(0xFFEFF6FF),
+                                border: Border.all(color: const Color(0xFFBFDBFE)),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Text('~${_etaMins}m ETA', style: const TextStyle(color: Color(0xFFC2410C), fontSize: 10.5, fontWeight: FontWeight.w800)),
+                              child: Text('~${_etaMins}m ETA', style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 10.5, fontWeight: FontWeight.w800)),
                             ),
                           ]
                         ],
@@ -637,7 +637,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                             ),
                             if (_walletLoaded && _walletBalance < _finalPrice) ...[
                               const SizedBox(width: 4),
-                              const Text('• +Add', style: TextStyle(color: Color(0xFFEA580C), fontSize: 10.5, fontWeight: FontWeight.w900)),
+                              const Text('• +Add', style: TextStyle(color: Color(0xFF1E3A8A), fontSize: 10.5, fontWeight: FontWeight.w900)),
                             ],
                           ],
                         ),
@@ -647,14 +647,14 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   Container(
                     decoration: BoxDecoration(
                       gradient: (_isVideoUploaded && !_isSubmittingOrder)
-                          ? const LinearGradient(colors: [Color(0xFFFB923C), Color(0xFFEA580C)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                          ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)], begin: Alignment.topLeft, end: Alignment.bottomRight)
                           : null,
                       color: (_isVideoUploaded && !_isSubmittingOrder) ? null : const Color(0xFFE2E8F0),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: (_isVideoUploaded && !_isSubmittingOrder)
                           ? [
                               BoxShadow(
-                                color: const Color(0xFFEA580C).withValues(alpha: 0.36),
+                                color: const Color(0xFF1E3A8A).withValues(alpha: 0.36),
                                 blurRadius: 12,
                                 offset: const Offset(0, 5),
                               ),
@@ -706,7 +706,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       return (asset: 'assets/images/cat_reels.jpg', studioBg: const Color(0xFFF9C80E), titleColor: const Color(0xFF5D1049), subColor: const Color(0xFF78350F), chipBg: Colors.white.withValues(alpha: 0.72));
     }
     if (t.contains('short')) {
-      return (asset: 'assets/images/cat_shorts.jpg', studioBg: const Color(0xFFFCE2BE), titleColor: const Color(0xFF00695C), subColor: const Color(0xFF9A3412), chipBg: Colors.white.withValues(alpha: 0.80));
+      return (asset: 'assets/images/cat_shorts.jpg', studioBg: const Color(0xFFFCE2BE), titleColor: const Color(0xFF00695C), subColor: const Color(0xFF1E3A8A), chipBg: Colors.white.withValues(alpha: 0.80));
     }
     if (t.contains('cinema')) {
       return (asset: 'assets/images/cat_cinematic.jpg', studioBg: const Color(0xFF00ACA6), titleColor: Colors.white, subColor: const Color(0xFFCCFBF1), chipBg: Colors.black.withValues(alpha: 0.22));
@@ -906,18 +906,18 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF7ED),
+            color: const Color(0xFFEFF6FF),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFFDBA74)),
+            border: Border.all(color: const Color(0xFF93C5FD)),
           ),
           child: Row(
             children: [
-              Icon(Icons.price_check_rounded, size: 17, color: Colors.orange.shade800),
+              Icon(Icons.price_check_rounded, size: 17, color: Colors.blue.shade800),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Studio Rate: ₹$_minPrice–₹$_maxPrice • Max $maxLimitLabel',
-                  style: TextStyle(color: Colors.orange.shade900, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: Colors.blue.shade900, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -960,7 +960,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: _isVideoUploaded ? const Color(0xFF34D399) : const Color(0xFFFED7AA),
+                color: _isVideoUploaded ? const Color(0xFF34D399) : const Color(0xFFBFDBFE),
                 width: 1.6,
               ),
             ),
@@ -984,11 +984,11 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFFB923C), Color(0xFFEA580C)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFEA580C).withValues(alpha: 0.34),
+                color: const Color(0xFF1E3A8A).withValues(alpha: 0.34),
                 blurRadius: 12,
                 offset: const Offset(0, 6),
               ),
@@ -1008,7 +1008,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        CircularProgressIndicator(value: _uploadProgress, color: Colors.orange.shade600),
+        CircularProgressIndicator(value: _uploadProgress, color: Colors.blue.shade600),
         const SizedBox(height: 16),
         Text('Analyzing Video... ${(_uploadProgress * 100).toInt()}%', style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
       ],
@@ -1099,7 +1099,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange.shade600,
+                    backgroundColor: Colors.blue.shade600,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1116,7 +1116,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   onPressed: _pickAndUploadRealVideo,
                   icon: const Icon(Icons.swap_horiz_rounded, size: 16),
                   label: const Text('Replace', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(foregroundColor: Colors.orange.shade800),
+                  style: TextButton.styleFrom(foregroundColor: Colors.blue.shade800),
                 ),
               ],
             ),
@@ -1133,14 +1133,14 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.orange.shade300),
+          border: Border.all(color: Colors.blue.shade300),
         ),
         child: Row(
           children: [
             SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.orange.shade600),
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.blue.shade600),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1247,13 +1247,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                 icon: const Icon(Icons.upload_file_rounded, size: 16),
                 label: const Text('Upload Video', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange.shade50,
-                  foregroundColor: Colors.orange.shade800,
+                  backgroundColor: Colors.blue.shade50,
+                  foregroundColor: Colors.blue.shade800,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: Colors.orange.shade200),
+                    side: BorderSide(color: Colors.blue.shade200),
                   ),
                 ),
               ),
@@ -1303,19 +1303,19 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Colors.grey.shade200)),
-          color: Colors.orange.shade50.withValues(alpha: 0.6),
+          color: Colors.blue.shade50.withValues(alpha: 0.6),
         ),
         child: Row(
           children: [
             SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orange.shade700),
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.blue.shade700),
             ),
             const SizedBox(width: 10),
             Text(
               'Saving voice note to studio...',
-              style: TextStyle(color: Colors.orange.shade800, fontSize: 13, fontWeight: FontWeight.bold),
+              style: TextStyle(color: Colors.blue.shade800, fontSize: 13, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -1377,7 +1377,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: _isPlayingVoice ? Colors.green.shade700 : Colors.orange.shade600,
+                  color: _isPlayingVoice ? Colors.green.shade700 : Colors.blue.shade600,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -1429,16 +1429,16 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Colors.grey.shade200)),
-          color: Colors.orange.shade50.withValues(alpha: 0.5),
+          color: Colors.blue.shade50.withValues(alpha: 0.5),
         ),
         child: Row(
           children: [
-            Icon(Icons.mic, color: Colors.orange.shade700, size: 20),
+            Icon(Icons.mic, color: Colors.blue.shade700, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Tap to Record Voice Note for Editor',
-                style: TextStyle(color: Colors.orange.shade700, fontSize: 13, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Colors.blue.shade700, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ),
             Row(
@@ -1449,7 +1449,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   width: 3,
                   height: heights[index],
                   decoration: BoxDecoration(
-                    color: Colors.orange.shade400,
+                    color: Colors.blue.shade400,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 );
@@ -1489,7 +1489,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               ),
               TextButton(
                 onPressed: _validatePromoCode,
-                child: Text(_discount > 0 ? 'APPLIED' : 'APPLY', style: TextStyle(color: _discount > 0 ? Colors.green : Colors.orange.shade700, fontWeight: FontWeight.bold)),
+                child: Text(_discount > 0 ? 'APPLIED' : 'APPLY', style: TextStyle(color: _discount > 0 ? Colors.green : Colors.blue.shade700, fontWeight: FontWeight.bold)),
               )
             ],
           ),
@@ -1522,15 +1522,15 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                   decoration: BoxDecoration(
                     gradient: _assignmentMode == 'AUTO'
-                        ? const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                        ? const LinearGradient(colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)], begin: Alignment.topLeft, end: Alignment.bottomRight)
                         : const LinearGradient(colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)]),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: _assignmentMode == 'AUTO' ? const Color(0xFFF97316) : const Color(0xFFE2E8F0),
+                      color: _assignmentMode == 'AUTO' ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
                       width: _assignmentMode == 'AUTO' ? 1.8 : 1.1,
                     ),
                     boxShadow: _assignmentMode == 'AUTO'
-                        ? [BoxShadow(color: const Color(0xFFF97316).withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 4))]
+                        ? [BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(0, 4))]
                         : null,
                   ),
                   child: Column(
@@ -1541,7 +1541,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: _assignmentMode == 'AUTO' ? const Color(0xFFEA580C) : Colors.white,
+                              color: _assignmentMode == 'AUTO' ? const Color(0xFF1E3A8A) : Colors.white,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
@@ -1559,7 +1559,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w900,
-                                color: _assignmentMode == 'AUTO' ? const Color(0xFFC2410C) : const Color(0xFF0F172A),
+                                color: _assignmentMode == 'AUTO' ? const Color(0xFF1E40AF) : const Color(0xFF0F172A),
                               ),
                             ),
                           ),
@@ -1839,14 +1839,14 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                            colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFEA580C).withValues(alpha: 0.25),
+                              color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -1877,9 +1877,9 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
+                      color: const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFED7AA)),
+                      border: Border.all(color: const Color(0xFFBFDBFE)),
                     ),
                     child: Column(
                       children: [
@@ -1900,13 +1900,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                         ),
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Divider(height: 1, color: Color(0xFFFED7AA)),
+                          child: Divider(height: 1, color: Color(0xFFBFDBFE)),
                         ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Payable Now', style: TextStyle(color: Color(0xFF0F172A), fontSize: 14, fontWeight: FontWeight.w900)),
-                            Text('₹$exactAmt', style: const TextStyle(color: Color(0xFFEA580C), fontSize: 18, fontWeight: FontWeight.w900)),
+                            Text('₹$exactAmt', style: const TextStyle(color: Color(0xFF1E3A8A), fontSize: 18, fontWeight: FontWeight.w900)),
                           ],
                         ),
                       ],
@@ -1930,14 +1930,14 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
-                            color: isSelected ? Colors.white : (isExact ? const Color(0xFFC2410C) : const Color(0xFF475569)),
+                            color: isSelected ? Colors.white : (isExact ? const Color(0xFF1E40AF) : const Color(0xFF475569)),
                           ),
                         ),
                         selected: isSelected,
-                        selectedColor: const Color(0xFFEA580C),
-                        backgroundColor: isExact ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+                        selectedColor: const Color(0xFF1E3A8A),
+                        backgroundColor: isExact ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
                         side: BorderSide(
-                          color: isSelected ? const Color(0xFFEA580C) : (isExact ? const Color(0xFFFDBA74) : const Color(0xFFE2E8F0)),
+                          color: isSelected ? const Color(0xFF1E3A8A) : (isExact ? const Color(0xFF93C5FD) : const Color(0xFFE2E8F0)),
                         ),
                         onSelected: (_) => setModalState(() => amtCtrl.text = '$amt'),
                       );
@@ -1953,13 +1953,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     decoration: InputDecoration(
                       prefixText: '₹ ',
-                      prefixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                      prefixStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFF1E3A8A)),
                       filled: true,
                       fillColor: const Color(0xFFF8FAFC),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFEA580C), width: 1.5)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1E3A8A), width: 1.5)),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1990,7 +1990,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                       gradient: adding
                           ? null
                           : const LinearGradient(
-                              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                              colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -2000,7 +2000,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                           ? null
                           : [
                               BoxShadow(
-                                color: const Color(0xFFEA580C).withValues(alpha: 0.32),
+                                color: const Color(0xFF1E3A8A).withValues(alpha: 0.32),
                                 blurRadius: 12,
                                 offset: const Offset(0, 5),
                               ),

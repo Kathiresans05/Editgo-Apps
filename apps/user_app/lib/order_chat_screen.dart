@@ -282,10 +282,10 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: Colors.orange.shade100,
+              backgroundColor: Colors.blue.shade100,
               child: Text(
                 widget.editorName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.orange),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
               ),
             ),
             const SizedBox(width: 10),
@@ -332,7 +332,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.podcasts_rounded, color: Colors.deepOrange),
+            icon: const Icon(Icons.podcasts_rounded, color: Color(0xFF1E3A8A)),
             tooltip: 'Open Live Watch Party & Stream',
             onPressed: _openLiveWatchParty,
           ),
@@ -347,11 +347,11 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           // Pinned Order ID Banner
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            color: Colors.orange.shade50,
+            color: Colors.blue.shade50,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Order Ref: #${widget.orderNumber}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.orange.shade900)),
+                Text('Order Ref: #${widget.orderNumber}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
                 const Text('Real-Time WebSocket Sync', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w600)),
               ],
             ),
@@ -360,7 +360,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           // Messages List
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: Colors.orange))
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)))
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16),
@@ -380,7 +380,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
-                            color: isMe ? Colors.orange.shade600 : Colors.white,
+                            color: isMe ? Colors.blue.shade600 : Colors.white,
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(16),
                               topRight: const Radius.circular(16),
@@ -402,7 +402,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                                     children: [
                                       Icon(
                                         isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-                                        color: isMe ? Colors.white : Colors.orange.shade700,
+                                        color: isMe ? Colors.white : Colors.blue.shade700,
                                         size: 26,
                                       ),
                                       const SizedBox(width: 8),
@@ -446,7 +446,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           if (_isRecordingVoice || _isUploadingVoice)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              color: Colors.orange.shade50,
+              color: Colors.blue.shade50,
               child: Row(
                 children: [
                   const Icon(Icons.mic_rounded, color: Colors.red, size: 18),
@@ -456,7 +456,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                       _isUploadingVoice
                           ? 'Uploading voice note...'
                           : 'Recording 0:${_recordSeconds.toString().padLeft(2, '0')} (Tap Stop mic to send)',
-                      style: TextStyle(color: Colors.orange.shade900, fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Colors.blue.shade900, fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -473,7 +473,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                   IconButton(
                     icon: Icon(
                       _isRecordingVoice ? Icons.stop_circle_rounded : Icons.mic,
-                      color: _isRecordingVoice ? Colors.red : Colors.orange,
+                      color: _isRecordingVoice ? Colors.red : Color(0xFF2563EB),
                     ),
                     onPressed: _toggleMicRecording,
                   ),
@@ -498,7 +498,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: Colors.orange.shade600,
+                    backgroundColor: Colors.blue.shade600,
                     radius: 20,
                     child: IconButton(
                       icon: const Icon(Icons.send, color: Colors.white, size: 18),

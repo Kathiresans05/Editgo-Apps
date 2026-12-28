@@ -758,23 +758,22 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.26),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -795,7 +794,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                             children: [
                               const Text(
                                 'Online Editors Live',
-                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -0.2),
+                                style: TextStyle(color: Colors.white, fontSize: 17.5, fontWeight: FontWeight.w900, letterSpacing: -0.2),
                               ),
                               const SizedBox(height: 4),
                               Container(
@@ -834,7 +833,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                         const SizedBox(width: 8),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: Colors.white.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: IconButton(
@@ -845,16 +844,13 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Container(
-                      height: 44,
+                      height: 40,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3)),
-                        ],
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [

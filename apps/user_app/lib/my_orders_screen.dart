@@ -178,16 +178,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -246,7 +245,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                         BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
                       ],
                     ),
-                    labelColor: const Color(0xFFBE123C),
+                    labelColor: const Color(0xFF0F172A),
                     unselectedLabelColor: Colors.white,
                     labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
                     unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),

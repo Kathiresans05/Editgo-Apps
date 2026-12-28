@@ -699,26 +699,34 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     return Scaffold(
       backgroundColor: _canvasBg,
       appBar: AppBar(
-        backgroundColor: _cardBg,
+        backgroundColor: const Color(0xFF0F172A),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: _border)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: _ink),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Order #$orderNum', style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('$category • $_status', style: const TextStyle(color: _accent, fontSize: 11.5, fontWeight: FontWeight.w700)),
+            Text('Order #$orderNum', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+            Text('$category • $_status', style: const TextStyle(color: Color(0xFFFDA4AF), fontSize: 11.5, fontWeight: FontWeight.w700)),
           ],
         ),
         actions: [
           IconButton(
             icon: _isRefreshing
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _accent))
-                : const Icon(Icons.refresh_rounded, color: _accent),
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.refresh_rounded, color: Colors.white),
             tooltip: 'Refresh Live Order Status',
             onPressed: () => _refreshOrderFromBackend(),
           ),

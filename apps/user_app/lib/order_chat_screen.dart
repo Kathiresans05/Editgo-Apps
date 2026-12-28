@@ -272,20 +272,29 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F1EC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
+        backgroundColor: const Color(0xFF0F172A),
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: Colors.pink.shade100,
+              backgroundColor: Colors.white,
               child: Text(
                 widget.editorName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE11D48)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
               ),
             ),
             const SizedBox(width: 10),
@@ -297,7 +306,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     widget.editorName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
                   ),
                   ValueListenableBuilder<bool>(
                     valueListenable: _wsService.isConnected,

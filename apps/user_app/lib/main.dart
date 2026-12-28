@@ -447,12 +447,11 @@ class _HomePageState extends State<HomePage> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.24),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -895,19 +894,20 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: _cardBg,
-          border: Border(top: BorderSide(color: _border)),
+          color: Color(0xFF0F172A),
+          border: Border(top: BorderSide(color: Color(0xFF1E293B))),
         ),
         child: BottomNavigationBar(
           currentIndex: _navIndex,
-          backgroundColor: _cardBg,
+          backgroundColor: const Color(0xFF0F172A),
           elevation: 0,
-          selectedItemColor: _accent,
-          unselectedItemColor: _muted,
+          selectedItemColor: const Color(0xFFF43F5E),
+          unselectedItemColor: const Color(0xFF94A3B8),
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
           selectedFontSize: 11,
           unselectedFontSize: 10.5,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800),
           onTap: (index) {
             setState(() {
               if (index == 2 || index == 4) _tabRefreshTick++;
@@ -2550,23 +2550,22 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.26),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2587,12 +2586,12 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                             children: [
                               Text(
                                 'All Edit Styles & Designs',
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.2),
+                                style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.2),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'Tap any style to launch Rapid Studio',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFE4E6), fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -2602,38 +2601,32 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2)),
-                            ],
                           ),
                           child: Text(
                             '${filtered.length} Styles',
-                            style: const TextStyle(color: Color(0xFFBE123C), fontSize: 11, fontWeight: FontWeight.w900),
+                            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 11, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Container(
-                      height: 44,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3)),
-                        ],
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v.trim()),
-                        style: const TextStyle(fontSize: 13.5, color: _HomePageState._ink),
+                        style: const TextStyle(fontSize: 13, color: _HomePageState._ink),
                         decoration: InputDecoration(
                           hintText: 'Search Reels, Posters, Vlogs, Thumbnails...',
-                          hintStyle: const TextStyle(fontSize: 13, color: _HomePageState._muted),
-                          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF0F172A)),
+                          hintStyle: const TextStyle(fontSize: 12.5, color: _HomePageState._muted),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 19, color: Color(0xFF0F172A)),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded, size: 18, color: _HomePageState._muted),
+                                  icon: const Icon(Icons.clear_rounded, size: 17, color: _HomePageState._muted),
                                   onPressed: () {
                                     _searchCtrl.clear();
                                     setState(() => _query = '');
@@ -2641,7 +2634,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                                 )
                               : null,
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
                         ),
                       ),
                     ),

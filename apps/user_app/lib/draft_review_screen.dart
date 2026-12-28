@@ -592,12 +592,20 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     return Scaffold(
       backgroundColor: _canvasBg,
       appBar: AppBar(
-        backgroundColor: _cardBg,
+        backgroundColor: const Color(0xFF0F172A),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1, color: _border)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: _ink),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -609,7 +617,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                   child: Text(
                     'Draft Review',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: _ink, fontSize: 15.5, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -626,7 +634,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
             Text(
               '$_orderNumber • ${_order['categoryName'] ?? 'Video Edit'}',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _muted, fontSize: 11),
+              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11),
             ),
           ],
         ),

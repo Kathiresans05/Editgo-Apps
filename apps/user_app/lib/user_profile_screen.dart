@@ -187,7 +187,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
             child: const Text('Save'),
           ),
         ],
@@ -256,15 +256,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFFFF1F2),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                      border: Border.all(color: const Color(0xFFFECDD3)),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(color: const Color(0xFF1E3A8A), borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(10)),
                           child: const Icon(Icons.local_offer_rounded, color: Colors.white, size: 18),
                         ),
                         const SizedBox(width: 12),
@@ -292,7 +292,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E3A8A),
+                            backgroundColor: const Color(0xFF0F172A),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             minimumSize: Size.zero,
@@ -326,9 +326,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             children: [
               const Text('EditGo Creator Protection', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
               const SizedBox(height: 12),
-              _helpRow(Icons.account_balance_wallet_rounded, const Color(0xFF1E3A8A), 'EditGo Escrow Protection', 'Order funds stay safely held with EditGo and release to the editor only after you approve.'),
+              _helpRow(Icons.account_balance_wallet_rounded, const Color(0xFF0F172A), 'EditGo Escrow Protection', 'Order funds stay safely held with EditGo and release to the editor only after you approve.'),
               _helpRow(Icons.timer_rounded, const Color(0xFFD97706), '3-Min Auto Reassign & Instant Refund', 'If an editor misses accepting within 3 mins, pick another editor or cancel for an instant wallet refund.'),
-              _helpRow(Icons.live_tv_rounded, const Color(0xFF2563EB), 'Live Watch Party & Voice Notes', 'Review drafts frame-by-frame live with your editor & drop timestamp voice feedback.'),
+              _helpRow(Icons.live_tv_rounded, const Color(0xFFE11D48), 'Live Watch Party & Voice Notes', 'Review drafts frame-by-frame live with your editor & drop timestamp voice feedback.'),
               _helpRow(Icons.verified_user_rounded, const Color(0xFF16A34A), 'Master Download Unlock & Disputes', 'High-res download unlocks after Approve; raise a Dispute anytime before approval for Admin review.'),
               const SizedBox(height: 10),
               SizedBox(
@@ -392,7 +392,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embeddedInTab,
-        backgroundColor: const Color(0xFF1E3A8A),
+        backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
         title: const Text('My Profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
         iconTheme: const IconThemeData(color: Colors.white),
@@ -405,9 +405,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF1E3A8A)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0F172A)))
           : RefreshIndicator(
-              color: const Color(0xFF1E3A8A),
+              color: const Color(0xFF0F172A),
               onRefresh: _loadRealProfile,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
@@ -427,14 +427,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF1E3A8A), Color(0xFF1E40AF)],
+                        colors: [Color(0xFF0F172A), Color(0xFFBE123C)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF1E3A8A).withValues(alpha: 0.28),
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.28),
                           blurRadius: 14,
                           offset: const Offset(0, 6),
                         ),
@@ -450,10 +450,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           ),
                           child: CircleAvatar(
                             radius: 30,
-                            backgroundColor: const Color(0xFFEFF6FF),
+                            backgroundColor: const Color(0xFFFFF1F2),
                             child: Text(
                               initials.isEmpty ? 'U' : initials,
-                              style: const TextStyle(color: Color(0xFF1E40AF), fontWeight: FontWeight.w900, fontSize: 22),
+                              style: const TextStyle(color: Color(0xFFBE123C), fontWeight: FontWeight.w900, fontSize: 22),
                             ),
                           ),
                         ),
@@ -473,7 +473,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 _email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12.5, color: Color(0xFFDBEAFE)),
+                                style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFE4E6)),
                               ),
                               const SizedBox(height: 8),
                               Container(
@@ -509,9 +509,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.edit_rounded, color: Color(0xFF1E40AF), size: 14),
+                                Icon(Icons.edit_rounded, color: Color(0xFFBE123C), size: 14),
                                 SizedBox(width: 4),
-                                Text('Edit', style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                                Text('Edit', style: TextStyle(color: Color(0xFFBE123C), fontSize: 11.5, fontWeight: FontWeight.w800)),
                               ],
                             ),
                           ),
@@ -540,9 +540,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           label: 'In Progress',
                           value: '$_activeOrders',
                           icon: Icons.timelapse_rounded,
-                          accent: const Color(0xFF1E3A8A),
-                          bgTint: const Color(0xFFEFF6FF),
-                          borderTint: const Color(0xFFBFDBFE),
+                          accent: const Color(0xFF0F172A),
+                          bgTint: const Color(0xFFFFF1F2),
+                          borderTint: const Color(0xFFFECDD3),
                         ),
                       ),
                     ],
@@ -566,9 +566,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           label: 'Total Spent',
                           value: '₹${_totalSpent.toInt()}',
                           icon: Icons.payments_rounded,
-                          accent: const Color(0xFF2563EB),
-                          bgTint: const Color(0xFFEFF6FF),
-                          borderTint: const Color(0xFFBFDBFE),
+                          accent: const Color(0xFFE11D48),
+                          bgTint: const Color(0xFFFFF1F2),
+                          borderTint: const Color(0xFFFECDD3),
                         ),
                       ),
                     ],
@@ -603,7 +603,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
+                              color: const Color(0xFFE11D48),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 22),
@@ -624,7 +624,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                            child: const Text('Book →', style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11.5, fontWeight: FontWeight.w900)),
+                            child: const Text('Book →', style: TextStyle(color: Color(0xFFBE123C), fontSize: 11.5, fontWeight: FontWeight.w900)),
                           ),
                         ],
                       ),
@@ -643,11 +643,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       children: [
                         _menuTile(
                           icon: Icons.receipt_long_rounded,
-                          iconColor: const Color(0xFF1E3A8A),
+                          iconColor: const Color(0xFF0F172A),
                           title: 'My Video Orders',
                           subtitle: '$_totalOrders total • $_activeOrders active right now',
                           badgeText: _activeOrders > 0 ? '$_activeOrders Live' : null,
-                          badgeColor: const Color(0xFF1E3A8A),
+                          badgeColor: const Color(0xFF0F172A),
                           onTap: () {
                             if (widget.onSwitchTab != null) {
                               widget.onSwitchTab!(2);
@@ -717,7 +717,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         const Divider(height: 1),
                         _menuTile(
                           icon: Icons.support_agent_rounded,
-                          iconColor: const Color(0xFF2563EB),
+                          iconColor: const Color(0xFFE11D48),
                           title: 'Creator Protection & FAQ',
                           subtitle: '3-min reassign guarantee & live sync guide',
                           onTap: _openHelpSheet,
@@ -759,7 +759,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF1E3A8A)),
+              Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF0F172A)),
               SizedBox(width: 8),
               Text('Add Money to Wallet', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             ],
@@ -778,9 +778,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 runSpacing: 8,
                 children: [100, 250, 500, 1000].map((amt) {
                   return ActionChip(
-                    label: Text('+₹$amt', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E40AF))),
-                    backgroundColor: const Color(0xFFEFF6FF),
-                    side: const BorderSide(color: Color(0xFFBFDBFE)),
+                    label: Text('+₹$amt', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFBE123C))),
+                    backgroundColor: const Color(0xFFFFF1F2),
+                    side: const BorderSide(color: Color(0xFFFECDD3)),
                     onPressed: () => setDlgState(() => amountCtrl.text = '$amt'),
                   );
                 }).toList(),
@@ -853,7 +853,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
               label: Text(submitting ? 'Adding...' : 'Add Money'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E3A8A),
+                backgroundColor: const Color(0xFF0F172A),
                 foregroundColor: Colors.white,
               ),
             ),
@@ -903,13 +903,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               leading: Container(
                                 padding: const EdgeInsets.all(9),
                                 decoration: BoxDecoration(
-                                  color: isCredit ? const Color(0xFFDCFCE7) : const Color(0xFFDBEAFE),
+                                  color: isCredit ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(
                                   isCredit ? Icons.arrow_downward_rounded : Icons.lock_clock_rounded,
                                   size: 18,
-                                  color: isCredit ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
+                                  color: isCredit ? const Color(0xFF15803D) : const Color(0xFFBE123C),
                                 ),
                               ),
                               title: Text(
@@ -925,7 +925,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   fontSize: 14,
-                                  color: isCredit ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
+                                  color: isCredit ? const Color(0xFF15803D) : const Color(0xFFBE123C),
                                 ),
                               ),
                             );
@@ -1023,7 +1023,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     required String title,
     required String subtitle,
     String? badgeText,
-    Color badgeColor = const Color(0xFF1E3A8A),
+    Color badgeColor = const Color(0xFF0F172A),
     required VoidCallback onTap,
   }) {
     return ListTile(

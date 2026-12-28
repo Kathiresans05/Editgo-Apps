@@ -237,14 +237,14 @@ class _NativeLiveVideoBoxState extends State<_NativeLiveVideoBox> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline_rounded, color: Colors.blueAccent, size: 28),
+                    Icon(Icons.error_outline_rounded, color: Colors.pinkAccent, size: 28),
                     SizedBox(height: 6),
                     Text('Unable to load video stream', style: TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               )
             : (!_initialized || vpc == null)
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF1E40AF), strokeWidth: 2.5))
+                ? const Center(child: CircularProgressIndicator(color: Color(0xFFBE123C), strokeWidth: 2.5))
                 : Stack(
                     alignment: Alignment.center,
                     children: [
@@ -277,7 +277,7 @@ class _NativeLiveVideoBoxState extends State<_NativeLiveVideoBox> {
                                   vpc,
                                   allowScrubbing: true,
                                   colors: const VideoProgressColors(
-                                    playedColor: Color(0xFF1E40AF),
+                                    playedColor: Color(0xFFBE123C),
                                     bufferedColor: Colors.white24,
                                     backgroundColor: Colors.white12,
                                   ),

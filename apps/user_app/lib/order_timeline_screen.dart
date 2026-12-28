@@ -26,7 +26,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
   static const _border = Color(0xFFE2E8F0);
   static const _ink = Color(0xFF0F172A);
   static const _muted = Color(0xFF64748B);
-  static const _accent = Color(0xFF1E3A8A);
+  static const _accent = Color(0xFF0F172A);
 
   late Map<String, dynamic> _order;
   int _remainingSeconds = 0;
@@ -102,7 +102,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       } else if (newPct > prevPct && _status == 'IN_PROGRESS') {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFF1E3A8A),
+            backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFF0F172A),
             content: Text(
               newPct >= 75
                   ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
@@ -238,7 +238,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         } else if (newPct > prevPct && _status == 'IN_PROGRESS') {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFF1E3A8A),
+              backgroundColor: newPct >= 75 ? const Color(0xFF15803D) : const Color(0xFF0F172A),
               content: Text(
                 newPct >= 75
                     ? '🔥 $ed hit $newPct% & uploaded Preview! Tap Watch Party to play & confirm.'
@@ -835,7 +835,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           ? '$editorName accepted & editing live • $_status'
           : 'Live DB Status: $_status';
       cardIcon = Icons.bolt_rounded;
-      gradientColors = const [Color(0xFF1E3A8A), Color(0xFFB45309)];
+      gradientColors = const [Color(0xFF0F172A), Color(0xFFB45309)];
     }
 
     return Container(
@@ -1088,13 +1088,13 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isEditorInvite
-            ? const Color(0xFFDBEAFE)
+            ? const Color(0xFFFFE4E6)
             : (isLive ? const Color(0xFFECFDF5) : _cardBg),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isLive
               ? const Color(0xFF15803D)
-              : const Color(0xFF1E40AF).withValues(alpha: isEditorInvite ? 0.9 : 0.45),
+              : const Color(0xFFBE123C).withValues(alpha: isEditorInvite ? 0.9 : 0.45),
           width: isEditorInvite || isLive ? 2 : 1.5,
         ),
         boxShadow: [
@@ -1109,12 +1109,12 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: isLive ? const Color(0xFFDCFCE7) : const Color(0xFFDBEAFE),
+                  color: isLive ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   isLive ? Icons.sensors_rounded : Icons.podcasts_rounded,
-                  color: isLive ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
+                  color: isLive ? const Color(0xFF15803D) : const Color(0xFFBE123C),
                   size: 22,
                 ),
               ),
@@ -1192,7 +1192,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isLive ? const Color(0xFF15803D) : const Color(0xFF1E40AF),
+                      backgroundColor: isLive ? const Color(0xFF15803D) : const Color(0xFFBE123C),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1309,7 +1309,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: const Color(0xFFDBEAFE),
+            backgroundColor: const Color(0xFFFFE4E6),
             child: Text(initials, style: const TextStyle(color: _accent, fontWeight: FontWeight.bold, fontSize: 16)),
           ),
           const SizedBox(width: 12),

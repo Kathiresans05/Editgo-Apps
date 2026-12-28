@@ -18,7 +18,7 @@ Widget buildLiveVideoPlayer({
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.videocam_rounded, color: Color(0xFF1E40AF), size: 38),
+        const Icon(Icons.videocam_rounded, color: Color(0xFFBE123C), size: 38),
         const SizedBox(height: 8),
         const Text(
           'Use Download .mp4 to open on this device',

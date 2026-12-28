@@ -129,7 +129,7 @@ class _AuthScreenState extends State<AuthScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: const Row(
             children: [
-              Icon(Icons.lock_reset_rounded, color: Color(0xFF1E3A8A)),
+              Icon(Icons.lock_reset_rounded, color: Color(0xFF0F172A)),
               SizedBox(width: 8),
               Text('Reset Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -246,7 +246,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         });
                       }
                     },
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F172A), foregroundColor: Colors.white),
               child: Text(otpSent ? 'Reset Password' : 'Send OTP'),
             ),
           ],
@@ -289,10 +289,10 @@ class _AuthScreenState extends State<AuthScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDBEAFE),
+                              color: const Color(0xFFFFE4E6),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.movie_creation_rounded, color: Color(0xFF1E3A8A), size: 28),
+                            child: const Icon(Icons.movie_creation_rounded, color: Color(0xFF0F172A), size: 28),
                           ),
                           const SizedBox(width: 12),
                           const Expanded(
@@ -342,7 +342,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
-                                      color: _isLoginMode ? const Color(0xFF1E3A8A) : const Color(0xFF64748B),
+                                      color: _isLoginMode ? const Color(0xFF0F172A) : const Color(0xFF64748B),
                                     ),
                                   ),
                                 ),
@@ -369,7 +369,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
-                                      color: !_isLoginMode ? const Color(0xFF1E3A8A) : const Color(0xFF64748B),
+                                      color: !_isLoginMode ? const Color(0xFF0F172A) : const Color(0xFF64748B),
                                     ),
                                   ),
                                 ),
@@ -421,7 +421,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: _openForgotPasswordDialog,
-                            style: TextButton.styleFrom(foregroundColor: const Color(0xFF1E3A8A)),
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFF0F172A)),
                             child: const Text('Forgot Password?', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                           ),
                         ),
@@ -444,7 +444,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ElevatedButton(
                         onPressed: _isSubmitting ? null : _submit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E3A8A),
+                          backgroundColor: const Color(0xFF0F172A),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

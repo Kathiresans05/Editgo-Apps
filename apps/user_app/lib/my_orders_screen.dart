@@ -59,7 +59,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
             final eta = ord['estimatedDeliveryMinutes'] ?? 15;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                backgroundColor: pct >= 75 ? const Color(0xFF15803D) : const Color(0xFF1E3A8A),
+                backgroundColor: pct >= 75 ? const Color(0xFF15803D) : const Color(0xFF0F172A),
                 content: Text(
                   pct >= 75
                       ? '🔥 #$ordNum hit $pct% Preview! Watch Party unlocked — tap to play & confirm.'
@@ -125,7 +125,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     if (t.contains('thumb')) return (asset: 'assets/images/cat_thumbnails.jpg', bg: const Color(0xFF6326DC));
     if (t.contains('poster')) return (asset: 'assets/images/cat_posters.png', bg: const Color(0xFFF43F5E));
     if (t.contains('product')) return (asset: 'assets/images/cat_product_ads.jpg', bg: const Color(0xFF0CAF72));
-    if (t.contains('vlog')) return (asset: 'assets/images/cat_vlogs.png', bg: const Color(0xFF2563EB));
+    if (t.contains('vlog')) return (asset: 'assets/images/cat_vlogs.png', bg: const Color(0xFFE11D48));
     if (t.contains('invite')) return (asset: 'assets/images/cat_invites.png', bg: const Color(0xFFC4B5FD));
     if (t.contains('logo') || t.contains('intro')) return (asset: 'assets/images/cat_logo_intro.png', bg: const Color(0xFF99F6E4));
     return (asset: 'assets/images/cat_reels.jpg', bg: const Color(0xFFF9C80E));
@@ -178,14 +178,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+              colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF1E3A8A).withValues(alpha: 0.28),
+                color: const Color(0xFF0F172A).withValues(alpha: 0.28),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -246,7 +246,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                         BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
                       ],
                     ),
-                    labelColor: const Color(0xFF1E40AF),
+                    labelColor: const Color(0xFFBE123C),
                     unselectedLabelColor: Colors.white,
                     labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
                     unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
@@ -263,7 +263,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF1E3A8A)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0F172A)))
           : TabBarView(
               controller: _tabController,
               children: [
@@ -288,7 +288,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: isCancelledTab ? const Color(0xFFFEE2E2) : Colors.blue.shade50,
+                  color: isCancelledTab ? const Color(0xFFFEE2E2) : Colors.pink.shade50,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -296,7 +296,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                       ? Icons.cancel_outlined
                       : (isDone ? Icons.check_circle_outline : Icons.movie_filter_outlined),
                   size: 56,
-                  color: isCancelledTab ? const Color(0xFFDC2626) : Color(0xFF2563EB),
+                  color: isCancelledTab ? const Color(0xFFDC2626) : Color(0xFFE11D48),
                 ),
               ),
               const SizedBox(height: 16),
@@ -324,7 +324,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
 
     return RefreshIndicator(
       onRefresh: _fetchOrders,
-      color: Color(0xFF2563EB),
+      color: Color(0xFFE11D48),
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         itemCount: orders.length,
@@ -337,8 +337,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
           final category = order['categoryName']?.toString() ?? 'Video Edit';
           final isDraftReady = status == 'DRAFT_SUBMITTED' || status == 'CUSTOMER_REVIEW';
 
-          Color statusBg = Colors.blue.shade50;
-          Color statusText = Colors.blue.shade800;
+          Color statusBg = Colors.pink.shade50;
+          Color statusText = Colors.pink.shade800;
           String statusLabel = 'In Progress';
 
           switch (status) {
@@ -348,8 +348,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
               statusLabel = 'Matching Editor';
               break;
             case 'IN_PROGRESS':
-              statusBg = Colors.blue.shade50;
-              statusText = Colors.blue.shade800;
+              statusBg = Colors.pink.shade50;
+              statusText = Colors.pink.shade800;
               statusLabel = 'Editing In Progress';
               break;
             case 'DRAFT_SUBMITTED':
@@ -359,8 +359,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
               statusLabel = 'Draft Ready for Review';
               break;
             case 'REVISION_REQUESTED':
-              statusBg = Colors.indigo.shade50;
-              statusText = Colors.indigo.shade800;
+              statusBg = Colors.pink.shade50;
+              statusText = Colors.pink.shade800;
               statusLabel = 'Revision in Work';
               break;
             case 'COMPLETED':
@@ -541,14 +541,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                                 height: 32,
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+                                    colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
+                                      color: const Color(0xFF0F172A).withValues(alpha: 0.25),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
@@ -681,7 +681,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                                       value: (progressPct / 100.0).clamp(0.03, 1.0),
                                       minHeight: 5,
                                       backgroundColor: const Color(0xFFE2E8F0),
-                                      color: const Color(0xFF1E3A8A),
+                                      color: const Color(0xFF0F172A),
                                     ),
                                   ),
                                 ],
@@ -706,12 +706,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFF1E40AF), Color(0xFFB45309)],
+                                  colors: [Color(0xFFBE123C), Color(0xFFB45309)],
                                 ),
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF1E40AF).withValues(alpha: 0.24),
+                                    color: const Color(0xFFBE123C).withValues(alpha: 0.24),
                                     blurRadius: 8,
                                     offset: const Offset(0, 3),
                                   ),
@@ -802,7 +802,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                           const SizedBox(width: 10),
                           Expanded(
                             child: _gradientCta(
-                              colors: const [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+                              colors: const [Color(0xFFE11D48), Color(0xFF0F172A)],
                               icon: Icons.refresh_rounded,
                               label: 'Rebook Edit',
                               onPressed: () {
@@ -886,7 +886,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                             child: _gradientCta(
                               colors: isDraftReady
                                   ? const [Color(0xFFA855F7), Color(0xFF7E22CE)]
-                                  : const [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+                                  : const [Color(0xFFE11D48), Color(0xFF0F172A)],
                               icon: isDraftReady ? Icons.rate_review_rounded : Icons.timeline_rounded,
                               label: isDraftReady ? 'Review Draft' : 'Track Status',
                               onPressed: () {

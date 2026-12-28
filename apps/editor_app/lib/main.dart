@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'editor_auth_screen.dart';
 import 'editor_dashboard_screen.dart';
 import 'session/session_storage.dart';
@@ -7,6 +8,12 @@ import 'config/api_config.dart';
 import 'services/auth_http.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  ));
   runApp(const EditGoPartnerApp());
 }
 
@@ -20,6 +27,13 @@ class EditGoPartnerApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFEFE7DC),
+        appBarTheme: const AppBarTheme(
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          ),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFD95D24),
           brightness: Brightness.light,

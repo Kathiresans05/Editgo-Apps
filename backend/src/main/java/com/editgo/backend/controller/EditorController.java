@@ -31,7 +31,7 @@ public class EditorController {
     }
 
     private void expireStaleEditors() {
-        LocalDateTime cutoff = LocalDateTime.now().minusSeconds(15);
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(2);
         List<Editor> all = editorRepository.findAll();
         for (Editor ed : all) {
             if (Boolean.TRUE.equals(ed.getIsOnline())) {

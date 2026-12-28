@@ -61,7 +61,11 @@ public class EditGoWebSocketHandler extends TextWebSocketHandler {
         }
         String role = String.valueOf(session.getAttributes().getOrDefault("role", ""));
         String edName = String.valueOf(session.getAttributes().getOrDefault("editorName", "")).trim();
-        if ("EDITOR".equalsIgnoreCase(role) && !edName.isEmpty() && "GLOBAL".equalsIgnoreCase(String.valueOf(orderNumber))) {
+        if ("EDITOR".equalsIgnoreCase(role)
+                && !edName.isEmpty()
+                && "GLOBAL".equalsIgnoreCase(String.valueOf(orderNumber))
+                && status != null
+                && status.getCode() == CloseStatus.NORMAL.getCode()) {
             boolean stillConnected = globalSessions.stream()
                     .anyMatch(s -> s.isOpen() && edName.equalsIgnoreCase(String.valueOf(s.getAttributes().getOrDefault("editorName", "")).trim()));
             if (!stillConnected) {

@@ -252,13 +252,16 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_isPickingMedia) return;
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached ||
-        state == AppLifecycleState.hidden) {
+    // Keep editor ON DUTY when minimized or switching to CapCut/Premiere/WhatsApp.
+    // Only mark offline if the Flutter engine actually detaches (swipe-kill).
+    if (state == AppLifecycleState.detached) {
       if (_isOnDuty) {
         _goOfflineSilently();
       }
     } else if (state == AppLifecycleState.resumed) {
+      if (_isOnDuty) {
+        _sendHeartbeat();
+      }
       _fetchAllData();
     }
   }
@@ -1942,65 +1945,6 @@ Status: ${order['status'] ?? ''}
     );
   }
 
-  void _openStudioToolkitSheet(double grossEarnings) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFFFFFBF4),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Studio Toolkit & Perks',
-                style: TextStyle(color: Color(0xFF241914), fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 54,
-                      child: _buildQuickToolPill(
-                        icon: Icons.insights_rounded,
-                        label: 'Analytics',
-                        color: const Color(0xFF9F1239),
-                        bgColor: const Color(0xFFFFE4E6),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _openAnalyticsScreen(grossEarnings);
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: SizedBox(
-                      height: 54,
-                      child: _buildQuickToolPill(
-                        icon: Icons.workspace_premium_rounded,
-                        label: 'Tier Perks',
-                        color: const Color(0xFF881337),
-                        bgColor: const Color(0xFFFCE7F3),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _openTierPerksScreen();
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final inProgressOrders = _editorOrders.where((o) => o['status'] == 'IN_PROGRESS').toList();
@@ -2058,149 +2002,156 @@ Status: ${order['status'] ?? ''}
       ),
       backgroundColor: const Color(0xFFF6F1EC),
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(70),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF5B122F), Color(0xFF881337)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF701A3C).withValues(alpha: 0.22),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+        preferredSize: const Size.fromHeight(68),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
           ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => setState(() => _selectedNavTab = 4),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFDA4AF), width: 1.8),
-                      ),
-                      child: CircleAvatar(
-                        radius: 17.5,
-                        backgroundColor: const Color(0xFFFFFDF9),
-                        backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
-                        child: photoUrl == null
-                            ? Text(
-                                widget.editorName.trim().isNotEmpty
-                                    ? widget.editorName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join()
-                                    : 'ED',
-                                style: const TextStyle(color: Color(0xFF881337), fontWeight: FontWeight.w900, fontSize: 12.5),
-                              )
-                            : null,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF5B122F), Color(0xFF881337)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF701A3C).withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 12, 10),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() => _selectedNavTab = 4),
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFFDA4AF), width: 1.8),
+                        ),
+                        child: CircleAvatar(
+                          radius: 17,
+                          backgroundColor: const Color(0xFFFFFDF9),
+                          backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
+                          child: photoUrl == null
+                              ? Text(
+                                  widget.editorName.trim().isNotEmpty
+                                      ? widget.editorName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join()
+                                      : 'ED',
+                                  style: const TextStyle(color: Color(0xFF881337), fontWeight: FontWeight.w900, fontSize: 12.5),
+                                )
+                              : null,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'EditGo Partner',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Color(0xFFFFFDF9), fontSize: 15, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          '${widget.editorName.trim().isEmpty ? 'Editor' : '${widget.editorName.trim()[0].toUpperCase()}${widget.editorName.trim().substring(1)}'} • $rating★ Pro',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 10.8, fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => _toggleDuty(!_isOnDuty),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: _isOnDuty ? const Color(0xFFFFFDF9) : Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: _isOnDuty ? const Color(0xFFBE123C) : const Color(0xFFE4E4E7),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
                           Text(
-                            _isOnDuty ? 'ON DUTY' : 'OFFLINE',
-                            style: TextStyle(
-                              color: _isOnDuty ? const Color(0xFF881337) : const Color(0xFFFFFDF9),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                            ),
+                            widget.editorName.trim().isEmpty
+                                ? 'EditGo Partner'
+                                : '${widget.editorName.trim()[0].toUpperCase()}${widget.editorName.trim().substring(1)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFFFFFDF9), fontSize: 15.5, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'EditGo Partner • $rating★',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFFFFE4E6), fontSize: 11, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFFFFFDF9), size: 19),
-                    padding: const EdgeInsets.all(4),
-                    constraints: const BoxConstraints(),
-                    tooltip: 'Client Chats',
-                    onPressed: _openClientChatsInbox,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.grid_view_rounded, color: Color(0xFFFFFDF9), size: 19),
-                    padding: const EdgeInsets.all(4),
-                    constraints: const BoxConstraints(),
-                    tooltip: 'Studio Toolkit',
-                    onPressed: () => _openStudioToolkitSheet(grossEarnings),
-                  ),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFFFFFDF9), size: 21),
-                        tooltip: 'Studio Alerts',
-                        padding: const EdgeInsets.all(4),
-                        constraints: const BoxConstraints(),
-                        onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
-                      ),
-                      if (_unreadNotificationCount > 0)
-                        Positioned(
-                          right: 3,
-                          top: 3,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFB7185),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFF881337), width: 1.2),
-                            ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => _toggleDuty(!_isOnDuty),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _isOnDuty ? const Color(0xFFDCFCE7) : Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _isOnDuty ? const Color(0xFF86EFAC) : Colors.white.withValues(alpha: 0.25),
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: _isOnDuty ? const Color(0xFF16A34A) : const Color(0xFFE4E4E7),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _isOnDuty ? 'ON DUTY' : 'OFFLINE',
+                              style: TextStyle(
+                                color: _isOnDuty ? const Color(0xFF166534) : const Color(0xFFFFFDF9),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      icon: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFFFFFDF9), size: 20),
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(),
+                      tooltip: 'Client Chats',
+                      onPressed: _openClientChatsInbox,
+                    ),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFFFFFDF9), size: 22),
+                          tooltip: 'Studio Alerts',
+                          padding: const EdgeInsets.all(6),
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+                        ),
+                        if (_unreadNotificationCount > 0)
+                          Positioned(
+                            right: 4,
+                            top: 4,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFB7185),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFF881337), width: 1.2),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2338,41 +2289,6 @@ Status: ${order['status'] ?? ''}
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickToolPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required Color bgColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.18)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 17, color: color),
-            const SizedBox(width: 7),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
         ),
       ),
     );

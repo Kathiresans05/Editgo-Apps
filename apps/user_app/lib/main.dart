@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'auth_screen.dart';
 import 'draft_review_screen.dart';
@@ -14,6 +15,12 @@ import 'config/api_config.dart';
 import 'services/auth_http.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  ));
   runApp(const EditGoApp());
 }
 
@@ -27,6 +34,13 @@ class EditGoApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFF5F7FA),
+        appBarTheme: const AppBarTheme(
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          ),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.orange,
           brightness: Brightness.light,
@@ -418,7 +432,13 @@ class _HomePageState extends State<HomePage> {
 
     final stackIndex = _navIndex.clamp(0, 4);
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
       backgroundColor: _canvasBg,
       appBar: _navIndex == 0
           ? PreferredSize(
@@ -714,7 +734,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 6),
                   SizedBox(
-                    height: 194,
+                    height: 204,
                     child: _isLoadingData && filteredEditors.isEmpty
                         ? const Center(child: CircularProgressIndicator(color: _accent))
                         : filteredEditors.isEmpty
@@ -980,6 +1000,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -1986,41 +2007,72 @@ class _HomePageState extends State<HomePage> {
     final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
     final isCertified = ed['isCertified'] == true;
 
+    final headerColors = isOff
+        ? [const Color(0xFF1E293B), const Color(0xFF334155)]
+        : (isBusy
+            ? [const Color(0xFFB45309), const Color(0xFFEA580C)]
+            : [const Color(0xFF9A3412), const Color(0xFFEA580C)]);
+
     return InkWell(
       onTap: isOff ? () => _openEditorsDirectory('Insta Reels') : () => _openRapidStudio(editor: ed),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         width: cardWidth,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: _cardBg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: isBusy ? const Color(0xFFFDE68A) : _border, width: 1.2),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
-            BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4)),
+            BoxShadow(
+              color: (isOff ? const Color(0xFF0F172A) : const Color(0xFFEA580C)).withValues(alpha: isOff ? 0.10 : 0.18),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(13, 12, 13, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            decoration: BoxDecoration(
+              color: _cardBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isOff ? const Color(0xFFE2E8F0) : const Color(0xFFFED7AA),
+                width: 1.2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 3D Glossy Studio Top Strip with Avatar, Name, Certified & Rating
+                Container(
+                  padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: headerColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Row(
                     children: [
                       Stack(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(2),
+                            padding: const EdgeInsets.all(2.2),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: dotColor, width: 2),
+                              gradient: LinearGradient(
+                                colors: isOff
+                                    ? [const Color(0xFF94A3B8), const Color(0xFFCBD5E1)]
+                                    : [const Color(0xFFFDE047), const Color(0xFFFB923C)],
+                              ),
+                              boxShadow: [
+                                BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 3)),
+                              ],
                             ),
                             child: CircleAvatar(
-                              radius: 20,
-                              backgroundColor: const Color(0xFFFFEDD5),
+                              radius: 21,
+                              backgroundColor: const Color(0xFFFFF7ED),
                               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
                               child: photoUrl == null
                                   ? Text(
@@ -2039,7 +2091,7 @@ class _HomePageState extends State<HomePage> {
                               decoration: BoxDecoration(
                                 color: dotColor,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: _cardBg, width: 2),
+                                border: Border.all(color: Colors.white, width: 2),
                               ),
                             ),
                           ),
@@ -2057,24 +2109,27 @@ class _HomePageState extends State<HomePage> {
                                     displayName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: _ink),
+                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: Colors.white),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.verified_rounded, color: Color(0xFF2563EB), size: 15),
+                                const Icon(Icons.verified_rounded, color: Color(0xFF60A5FA), size: 15),
                                 if (isCertified) ...[
                                   const SizedBox(width: 3),
                                   const Tooltip(
                                     message: 'Certified Editor',
-                                    child: Icon(Icons.workspace_premium_rounded, color: Color(0xFFD97706), size: 15),
+                                    child: Icon(Icons.workspace_premium_rounded, color: Color(0xFFFACC15), size: 15),
                                   ),
                                 ],
                                 const Spacer(),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF3C7),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: Colors.white.withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(9),
+                                    boxShadow: [
+                                      BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 4, offset: const Offset(0, 2)),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -2092,103 +2147,132 @@ class _HomePageState extends State<HomePage> {
                               '$badge • $exp • $completed edits',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10.5, color: _muted, fontWeight: FontWeight.w600),
+                              style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.movie_filter_rounded, size: 13, color: _accent),
-                      const SizedBox(width: 5),
-                      Expanded(
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEDD5),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Icon(Icons.movie_filter_rounded, size: 12, color: Color(0xFFEA580C)),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              langs.isNotEmpty ? '$spec • $langs' : spec,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.8, color: _ink, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (swTags.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 23,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: swTags.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 6),
+                            itemBuilder: (_, idx) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF7ED),
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(color: const Color(0xFFFDBA74)),
+                              ),
+                              child: Text(
+                                swTags[idx],
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF9A3412)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(13, 8, 13, 10),
+                  decoration: BoxDecoration(
+                    color: statusBg.withValues(alpha: 0.45),
+                    border: Border(top: BorderSide(color: _border.withValues(alpha: 0.7))),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(width: 7, height: 7, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                isOff ? 'Offline • View Profile' : (isBusy ? 'Live Editing' : speed),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: dotColor),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: isOff
+                                ? [const Color(0xFF334155), const Color(0xFF1E293B)]
+                                : (isBusy
+                                    ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
+                                    : [const Color(0xFFFF8A2B), const Color(0xFFEA580C)]),
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border(
+                            bottom: BorderSide(
+                              color: isOff ? const Color(0xFF0F172A) : const Color(0xFF9A3412),
+                              width: 2.5,
+                            ),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: (isOff ? const Color(0xFF1E293B) : const Color(0xFFEA580C)).withValues(alpha: 0.28),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
                         child: Text(
-                          langs.isNotEmpty ? '$spec • $langs' : spec,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5, color: _ink, fontWeight: FontWeight.w700),
+                          isOff ? 'View' : (isBusy ? 'Join Queue' : 'Book Now'),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white),
                         ),
                       ),
                     ],
                   ),
-                  if (swTags.isNotEmpty) ...[
-                    const SizedBox(height: 7),
-                    SizedBox(
-                      height: 22,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: swTags.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 6),
-                        itemBuilder: (_, idx) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: _innerBg,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: _border),
-                          ),
-                          child: Text(
-                            swTags[idx],
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _ink),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-              decoration: BoxDecoration(
-                color: statusBg.withValues(alpha: 0.55),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(17)),
-                border: Border(top: BorderSide(color: _border.withValues(alpha: 0.7))),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(width: 7, height: 7, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            isOff ? 'Offline' : (isBusy ? 'Live Editing' : speed),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: dotColor),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: isOff ? () => _openEditorsDirectory('Insta Reels') : () => _openRapidStudio(editor: ed),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isOff ? _innerBg : (isBusy ? const Color(0xFFD97706) : _accent),
-                      foregroundColor: isOff ? _muted : Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    child: Text(
-                      isOff ? 'View' : (isBusy ? 'Join Queue' : 'Book Now'),
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -2528,7 +2612,13 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
       return true;
     }).toList();
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
       backgroundColor: _HomePageState._canvasBg,
       body: Column(
         children: [
@@ -2677,6 +2767,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
           ),
         ],
       ),
+    ),
     );
   }
 

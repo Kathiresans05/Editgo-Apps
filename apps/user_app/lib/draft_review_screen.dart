@@ -20,13 +20,13 @@ class DraftReviewScreen extends StatefulWidget {
 }
 
 class _DraftReviewScreenState extends State<DraftReviewScreen> {
-  static const _canvasBg = Color(0xFFEFE7DC);
-  static const _cardBg = Color(0xFFFAF6F0);
-  static const _innerBg = Color(0xFFF3ECE2);
-  static const _border = Color(0xFFE0D5C5);
-  static const _ink = Color(0xFF241914);
-  static const _muted = Color(0xFF6E5D53);
-  static const _accent = Color(0xFFBE123C);
+  static const _canvasBg = Color(0xFFF8FAFC);
+  static const _cardBg = Colors.white;
+  static const _innerBg = Color(0xFFF1F5F9);
+  static const _border = Color(0xFFE2E8F0);
+  static const _ink = Color(0xFF0F172A);
+  static const _muted = Color(0xFF64748B);
+  static const _accent = Color(0xFFE11D48);
 
   late Map<String, dynamic> _order;
   String _clientName = 'Client';
@@ -664,7 +664,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.chat_bubble_outline, color: _accent),
+            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
             tooltip: 'Chat with Editor',
             onPressed: () {
               Navigator.push(
@@ -679,7 +679,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
             },
           ),
           IconButton(
-            icon: Icon(_isVertical ? Icons.stay_current_portrait : Icons.stay_current_landscape, color: _muted),
+            icon: Icon(_isVertical ? Icons.stay_current_portrait : Icons.stay_current_landscape, color: Colors.white70),
             tooltip: 'Toggle Preview Size',
             onPressed: () => setState(() => _isVertical = !_isVertical),
           ),
@@ -834,7 +834,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                 children: [
                                   Text(_editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13.5)),
                                   Text(
-                                    'Order #$_orderNumber • ${_order['status'] ?? 'DRAFT_SUBMITTED'}',
+                                    'Order #$_orderNumber • ${_isCompleted ? 'Delivered' : 'Draft Ready'}',
                                     style: const TextStyle(color: Color(0xFF15803D), fontSize: 11, fontWeight: FontWeight.w600),
                                   ),
                                 ],

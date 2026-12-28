@@ -270,9 +270,10 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F1EC),
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0F172A),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -284,17 +285,17 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: Colors.white,
+              backgroundColor: const Color(0xFFE11D48),
               child: Text(
                 widget.editorName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
               ),
             ),
             const SizedBox(width: 10),
@@ -316,19 +317,19 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: connected ? const Color(0xFF15803D) : Colors.amber,
+                            color: connected ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 5),
                         Text(
                           _peerTyping
                               ? 'Editor is typing...'
-                              : (connected ? 'WebSocket Live Chat' : 'Reconnecting live...'),
+                              : (connected ? 'Live Studio Chat' : 'Connecting...'),
                           style: TextStyle(
-                            color: connected ? const Color(0xFF15803D) : Colors.amber.shade800,
+                            color: connected ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -341,12 +342,12 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.podcasts_rounded, color: Color(0xFF0F172A)),
-            tooltip: 'Open Live Watch Party & Stream',
+            icon: const Icon(Icons.podcasts_rounded, color: Colors.white),
+            tooltip: 'Open Live Watch Party',
             onPressed: _openLiveWatchParty,
           ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.black87),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             onPressed: () => _fetchMessages(scroll: true),
           ),
         ],
@@ -356,12 +357,15 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           // Pinned Order ID Banner
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            color: Colors.pink.shade50,
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF1F2),
+              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Order Ref: #${widget.orderNumber}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.pink.shade900)),
-                const Text('Real-Time WebSocket Sync', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w600)),
+                Text('Order #${widget.orderNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF9F1239))),
+                const Text('Direct Studio Chat', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -389,7 +393,8 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                           decoration: BoxDecoration(
-                            color: isMe ? Colors.pink.shade600 : Colors.white,
+                            color: isMe ? const Color(0xFF0F172A) : Colors.white,
+                            border: isMe ? null : Border.all(color: const Color(0xFFE2E8F0)),
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(16),
                               topRight: const Radius.circular(16),
@@ -507,7 +512,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: Colors.pink.shade600,
+                    backgroundColor: const Color(0xFFE11D48),
                     radius: 20,
                     child: IconButton(
                       icon: const Icon(Icons.send, color: Colors.white, size: 18),

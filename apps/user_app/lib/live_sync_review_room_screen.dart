@@ -788,13 +788,16 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final category = widget.order['categoryName'] ?? 'Instagram Reel';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFEFE7DC),
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFFFAF6F0),
-            border: Border(bottom: BorderSide(color: Color(0xFFE0D5C5))),
+            gradient: LinearGradient(
+              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
           child: SafeArea(
             child: Padding(
@@ -802,7 +805,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Color(0xFF241914)),
+                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                     onPressed: () {
                       _videoController.stopAndDispose();
                       _webrtc.dispose();
@@ -825,7 +828,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                                 width: 8,
                                 height: 8,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF10B981),
+                                  color: Color(0xFF4ADE80),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -833,20 +836,20 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                             const SizedBox(width: 6),
                             const Text(
                               'LIVE WATCH PARTY',
-                              style: TextStyle(color: Color(0xFF241914), fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 0.3),
+                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 0.3),
                             ),
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFFFFE4E6), borderRadius: BorderRadius.circular(6)),
-                              child: Text(orderNum, style: const TextStyle(color: Color(0xFFBE123C), fontSize: 10, fontWeight: FontWeight.bold)),
+                              decoration: BoxDecoration(color: const Color(0xFFE11D48), borderRadius: BorderRadius.circular(6)),
+                              child: Text(orderNum, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
                         Text(
-                          '${_ws.isConnected.value ? 'WS Live' : 'Syncing'} • ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Editor")}',
+                          '${_ws.isConnected.value ? 'Connected' : 'Syncing'} • ${_participants.firstWhere((p) => !p.contains(widget.currentUserName), orElse: () => "Editor")}',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFF6E5D53), fontSize: 10),
+                          style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5),
                         ),
                       ],
                     ),
@@ -902,7 +905,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 Expanded(
                   flex: 6,
                   child: Container(
-                    color: const Color(0xFF241914),
+                    color: const Color(0xFF0B1120),
                     child: Column(
                       children: [
                         _buildLiveSessionBanner(),
@@ -961,16 +964,16 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final isMyRequest = _liveStreamStatus == 'REQUESTED' && _requestedByRole == widget.currentRole;
     final isLive = _liveStreamStatus == 'LIVE';
 
-    Color bgColor = const Color(0xFF2D201A);
+    Color bgColor = const Color(0xFF0F172A);
     String title = 'Watch Party Standby';
     if (isLive) {
       bgColor = const Color(0xFF14532D);
       title = 'LIVE STREAM TOGETHER';
     } else if (isPeerRequest) {
-      bgColor = const Color(0xFF0F172A);
+      bgColor = const Color(0xFF1E293B);
       title = '${_requestedByName.isNotEmpty ? _requestedByName : 'Editor'} invited you to Live!';
     } else if (isMyRequest) {
-      bgColor = const Color(0xFF78350F);
+      bgColor = const Color(0xFF334155);
       title = 'Waiting for editor to accept Live...';
     }
 
@@ -1142,7 +1145,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
       width: double.infinity,
       height: isDesktop ? double.infinity : mobileBoxHeight,
       decoration: const BoxDecoration(
-        color: Color(0xFF241914),
+        color: Color(0xFF0B1120),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -1404,8 +1407,8 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: isDesktop ? const Color(0xFF2B1F19) : const Color(0xFFFAF6F0),
-        border: isDesktop ? null : const Border(bottom: BorderSide(color: Color(0xFFE0D5C5))),
+        color: isDesktop ? const Color(0xFF0F172A) : Colors.white,
+        border: isDesktop ? null : const Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1419,9 +1422,9 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: isDesktop ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF3ECE2),
+                    color: isDesktop ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: isDesktop ? Colors.white12 : const Color(0xFFE0D5C5)),
+                    border: Border.all(color: isDesktop ? Colors.white12 : const Color(0xFFE2E8F0)),
                   ),
                   child: Row(
                     children: [
@@ -1430,7 +1433,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                       Text(
                         item['label']!,
                         style: TextStyle(
-                          color: isDesktop ? Colors.white70 : const Color(0xFF241914),
+                          color: isDesktop ? Colors.white70 : const Color(0xFF0F172A),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1450,8 +1453,8 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: const BoxDecoration(
-        color: Color(0xFFFAF6F0),
-        border: Border(bottom: BorderSide(color: Color(0xFFE0D5C5))),
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: Row(
         children: [
@@ -1462,7 +1465,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
-                  color: _activeCollabTab == 0 ? const Color(0xFFBE123C) : const Color(0xFFF3ECE2),
+                  color: _activeCollabTab == 0 ? const Color(0xFFE11D48) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -1470,7 +1473,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                   children: [
                     Icon(
                       Icons.mic_external_on_rounded,
-                      color: _activeCollabTab == 0 ? Colors.white : const Color(0xFF6E5D53),
+                      color: _activeCollabTab == 0 ? Colors.white : const Color(0xFF64748B),
                       size: 15,
                     ),
                     const SizedBox(width: 6),
@@ -1479,7 +1482,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                         'Voice Notes (${_voiceNotes.length})',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: _activeCollabTab == 0 ? Colors.white : const Color(0xFF241914),
+                          color: _activeCollabTab == 0 ? Colors.white : const Color(0xFF0F172A),
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1501,7 +1504,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
-                  color: _activeCollabTab == 1 ? const Color(0xFFBE123C) : const Color(0xFFF3ECE2),
+                  color: _activeCollabTab == 1 ? const Color(0xFFE11D48) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
@@ -1509,7 +1512,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                   children: [
                     Icon(
                       Icons.chat_bubble_rounded,
-                      color: _activeCollabTab == 1 ? Colors.white : const Color(0xFF6E5D53),
+                      color: _activeCollabTab == 1 ? Colors.white : const Color(0xFF64748B),
                       size: 15,
                     ),
                     const SizedBox(width: 6),
@@ -1518,7 +1521,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                         'Live Chat (${_chatMessages.length})',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: _activeCollabTab == 1 ? Colors.white : const Color(0xFF241914),
+                          color: _activeCollabTab == 1 ? Colors.white : const Color(0xFF0F172A),
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1537,7 +1540,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
   Widget _buildFilterTabs() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      color: const Color(0xFFFAF6F0),
+      color: Colors.white,
       child: Row(
         children: [
           _buildFilterChip('ALL', 'All (${_voiceNotes.length})'),
@@ -1558,13 +1561,13 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFBE123C) : const Color(0xFFF3ECE2),
+          color: isSelected ? const Color(0xFFE11D48) : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFFFAF6F0) : const Color(0xFF6E5D53),
+            color: isSelected ? Colors.white : const Color(0xFF64748B),
             fontSize: 10,
             fontWeight: FontWeight.bold,
           ),
@@ -1742,9 +1745,9 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFE7DC),
+              color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(6),
-              border: const Border(left: BorderSide(color: Color(0xFFBE123C), width: 3)),
+              border: const Border(left: BorderSide(color: Color(0xFFE11D48), width: 3)),
             ),
             child: Text(
               vn['transcription'] ?? 'Voice feedback snippet',
@@ -1793,7 +1796,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             constraints: const BoxConstraints(maxWidth: 280),
             decoration: BoxDecoration(
-              color: isMe ? const Color(0xFFBE123C) : const Color(0xFFF3ECE2),
+              color: isMe ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(14),
                 topRight: const Radius.circular(14),
@@ -1805,9 +1808,9 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$sender • ${isEditorMsg ? 'EDITOR' : 'CLIENT'}',
+                  '$sender • ${isEditorMsg ? 'Editor' : 'You'}',
                   style: TextStyle(
-                    color: isMe ? const Color(0xFFFFE4E6) : const Color(0xFFBE123C),
+                    color: isMe ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48),
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1816,7 +1819,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 Text(
                   text,
                   style: TextStyle(
-                    color: isMe ? Colors.white : const Color(0xFF241914),
+                    color: isMe ? Colors.white : const Color(0xFF0F172A),
                     fontSize: 12.5,
                   ),
                 ),
@@ -1832,8 +1835,8 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: const BoxDecoration(
-        color: Color(0xFFFAF6F0),
-        border: Border(top: BorderSide(color: Color(0xFFE0D5C5))),
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: SafeArea(
         top: false,
@@ -1850,10 +1853,10 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 child: TextField(
                   controller: _chatController,
                   onSubmitted: (_) => _sendLiveChatMessage(),
-                  style: const TextStyle(color: Color(0xFF241914), fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 13),
                   decoration: const InputDecoration(
                     hintText: 'Message live in Watch Party...',
-                    hintStyle: TextStyle(color: Color(0xFF9C8B7E), fontSize: 12.5),
+                    hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -1884,8 +1887,8 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: const BoxDecoration(
-        color: Color(0xFFFAF6F0),
-        border: Border(top: BorderSide(color: Color(0xFFE0D5C5))),
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
       ),
       child: SafeArea(
         top: false,
@@ -1894,7 +1897,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFF3ECE2),
+                color: const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Column(

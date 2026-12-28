@@ -20,13 +20,15 @@ class OrderTimelineScreen extends StatefulWidget {
 }
 
 class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
-  static const _canvasBg = Color(0xFFF6F8FA);
+  static const _canvasBg = Color(0xFFF8FAFC);
   static const _cardBg = Colors.white;
   static const _innerBg = Color(0xFFF1F5F9);
   static const _border = Color(0xFFE2E8F0);
   static const _ink = Color(0xFF0F172A);
   static const _muted = Color(0xFF64748B);
   static const _accent = Color(0xFF0F172A);
+  static const _coral = Color(0xFFE11D48);
+  static const _coralLight = Color(0xFFFFF1F2);
 
   late Map<String, dynamic> _order;
   int _remainingSeconds = 0;
@@ -122,6 +124,22 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     }
   }
 
+  DateTime? _parseServerTime(String? raw) {
+    final s = (raw ?? '').trim();
+    if (s.isEmpty) return null;
+    final hasTz = s.endsWith('Z') || RegExp(r'[+-]\d{2}:\d{2}$').hasMatch(s);
+    if (hasTz) {
+      return DateTime.tryParse(s)?.toLocal();
+    }
+    // Render Postgres/Spring Boot stores naive LocalDateTime in UTC; convert to local
+    // unless that shifts the timestamp into the future (local IST test server).
+    final asUtc = DateTime.tryParse('${s}Z')?.toLocal();
+    if (asUtc != null && asUtc.isBefore(DateTime.now().add(const Duration(minutes: 2)))) {
+      return asUtc;
+    }
+    return DateTime.tryParse(s);
+  }
+
   void _syncRemainingSecondsFromOrder() {
     final int estMins = (_order['estimatedDeliveryMinutes'] is num)
         ? (_order['estimatedDeliveryMinutes'] as num).toInt()
@@ -130,8 +148,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
 
     final isLiveBroadcast = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
     if (_status == 'ASSIGNED' || isLiveBroadcast) {
-      final expRaw = _order['assignmentExpiresAt']?.toString();
-      final expDt = expRaw != null && expRaw.isNotEmpty ? DateTime.tryParse(expRaw) : null;
+      final expDt = _parseServerTime(_order['assignmentExpiresAt']?.toString());
       if (expDt != null) {
         final diff = expDt.difference(DateTime.now()).inSeconds;
         _acceptSecondsLeft = diff > 0 ? diff : 0;
@@ -151,17 +168,14 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       return;
     }
 
-    final acceptedRaw = _order['acceptedAt']?.toString();
-    if (_isActivelyEditing && acceptedRaw != null && acceptedRaw.isNotEmpty) {
-      final acceptedDt = DateTime.tryParse(acceptedRaw);
-      if (acceptedDt != null) {
-        final elapsed = DateTime.now().difference(acceptedDt).inSeconds;
-        final clampedElapsed = elapsed < 0 ? 0 : elapsed;
-        final left = totalSecs - clampedElapsed;
-        final clampedLeft = left > 0 ? left : 0;
-        _remainingSeconds = clampedLeft < totalSecs ? clampedLeft : totalSecs;
-        return;
-      }
+    final acceptedDt = _parseServerTime(_order['acceptedAt']?.toString());
+    if (_isActivelyEditing && acceptedDt != null) {
+      final elapsed = DateTime.now().difference(acceptedDt).inSeconds;
+      final clampedElapsed = elapsed < 0 ? 0 : elapsed;
+      final left = totalSecs - clampedElapsed;
+      final clampedLeft = left > 0 ? left : 0;
+      _remainingSeconds = clampedLeft < totalSecs ? clampedLeft : totalSecs;
+      return;
     }
 
     if (_isActivelyEditing && (_remainingSeconds <= 0 || _remainingSeconds > totalSecs)) {
@@ -251,8 +265,8 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         if (!silent) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: const Color(0xFF15803D),
-              content: Text('Live status synced: $_status'),
+              backgroundColor: const Color(0xFF0F172A),
+              content: Text('Order updated: ${_friendlyStatusLabel(_status)}'),
               duration: const Duration(seconds: 1),
             ),
           );
@@ -688,11 +702,59 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  String _friendlyStatusLabel(String status) {
+    switch (status.toUpperCase()) {
+      case 'CREATED':
+      case 'MATCHING':
+      case 'PENDING_MATCH':
+        return 'Finding Editor';
+      case 'ASSIGNED':
+        return 'Awaiting Accept';
+      case 'IN_PROGRESS':
+        return 'Editing Live';
+      case 'REVISION_REQUESTED':
+        return 'Revising Edit';
+      case 'DRAFT_SUBMITTED':
+      case 'CUSTOMER_REVIEW':
+        return 'Draft Ready';
+      case 'COMPLETED':
+        return 'Delivered';
+      case 'CANCELLED':
+        return 'Cancelled';
+      default:
+        return 'In Studio';
+    }
+  }
+
+  String _friendlyClipName(String? raw) {
+    final val = (raw ?? '').trim();
+    if (val.isEmpty) return '—';
+    final name = val.split(RegExp(r'[/\\]')).last;
+    final uuidRegex = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\.[a-zA-Z0-9]+)?$');
+    if (uuidRegex.hasMatch(name)) {
+      final dot = name.lastIndexOf('.');
+      final ext = dot != -1 ? name.substring(dot).toLowerCase() : '.mp4';
+      return 'Uploaded Footage ($ext)';
+    }
+    return name;
+  }
+
+  String _formatPrice(dynamic rawPrice) {
+    if (rawPrice is num) {
+      return rawPrice == rawPrice.toInt() ? rawPrice.toInt().toString() : rawPrice.toStringAsFixed(0);
+    }
+    final parsed = double.tryParse((rawPrice ?? '0').toString());
+    if (parsed != null) {
+      return parsed == parsed.toInt() ? parsed.toInt().toString() : parsed.toStringAsFixed(0);
+    }
+    return (rawPrice ?? 0).toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final orderNum = (_order['orderNumber'] ?? '').toString();
     final category = (_order['categoryName'] ?? 'Video Edit').toString();
-    final price = (_order['totalPrice'] ?? 0).toString();
+    final price = _formatPrice(_order['totalPrice']);
     final editorName = (_order['assignedEditorName'] ?? 'Matching Editor').toString();
     final steps = _buildLiveSteps();
 
@@ -719,7 +781,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Order #$orderNum', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-            Text('$category • $_status', style: const TextStyle(color: Color(0xFFFDA4AF), fontSize: 11.5, fontWeight: FontWeight.w700)),
+            Text('$category • ${_friendlyStatusLabel(_status)}', style: const TextStyle(color: Color(0xFFFDA4AF), fontSize: 11.5, fontWeight: FontWeight.w700)),
           ],
         ),
         actions: [
@@ -784,66 +846,69 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
     if (_isCancelled) {
       headerLabel = 'ORDER CANCELLED';
       displayText = 'Cancelled';
-      subLabel = 'Order #$orderNum was cancelled • $_status';
+      subLabel = 'Order #$orderNum cancelled • Amount refunded';
       cardIcon = Icons.cancel_rounded;
-      gradientColors = const [Color(0xFF475569), Color(0xFF334155)];
+      gradientColors = const [Color(0xFF334155), Color(0xFF1E293B)];
     } else if (_isCompleted) {
       headerLabel = 'DELIVERED & APPROVED';
       displayText = 'Completed ✓';
-      subLabel = 'Live DB Status: $_status';
+      subLabel = 'Ready for 4K download anytime';
       cardIcon = Icons.verified_rounded;
-      gradientColors = const [Color(0xFF15803D), Color(0xFF166534)];
+      gradientColors = const [Color(0xFF0F172A), Color(0xFF14532D)];
     } else if (_isDraftReady) {
       headerLabel = 'DRAFT READY FOR REVIEW';
       displayText = 'Review Now';
-      subLabel = 'Live DB Status: $_status';
+      subLabel = '$editorName submitted your edited preview';
       cardIcon = Icons.rate_review_rounded;
-      gradientColors = const [Color(0xFF15803D), Color(0xFF166534)];
+      gradientColors = const [Color(0xFF0F172A), Color(0xFF14532D)];
     } else if (_status == 'ASSIGNED') {
-      headerLabel = 'WAITING FOR EDITOR ACCEPT (3M LIMIT)';
+      headerLabel = 'WAITING FOR EDITOR ACCEPT';
       displayText = _formatTimer(_acceptSecondsLeft);
       subLabel = editorName.isNotEmpty
-          ? '$editorName has ${_formatTimer(_acceptSecondsLeft)} to accept • ~$estMins mins edit SLA starts after accept'
-          : 'Waiting for editor accept • ~$estMins mins edit SLA starts after accept';
+          ? '$editorName has ${_formatTimer(_acceptSecondsLeft)} to accept • ~$estMins min delivery'
+          : 'Waiting for editor accept • ~$estMins min delivery';
       cardIcon = Icons.hourglass_top_rounded;
-      gradientColors = const [Color(0xFFD97706), Color(0xFFB45309)];
+      gradientColors = const [Color(0xFF0F172A), Color(0xFF1E293B)];
     } else if (_isWaitingAcceptance) {
       final expiredEd = (_order['expiredEditorName'] ?? '').toString().trim();
       final isBroadcastLive = _status == 'MATCHING' && _order['assignmentExpiresAt'] != null;
       final isBroadcastExpired = _status == 'MATCHING' && endReason == 'BROADCAST_EXPIRED';
       headerLabel = isBroadcastLive
-          ? 'BROADCASTING TO ALL ONLINE EDITORS'
+          ? 'MATCHING ONLINE EDITORS'
           : (isBroadcastExpired
               ? 'NO EDITOR CLAIMED IN 3 MINS'
               : (expiredEd.isNotEmpty
-                  ? (endReason == 'REJECTED' ? 'EDITOR REJECTED REQUEST' : 'REQUEST EXPIRED AFTER 3 MINS')
-                  : 'FINDING LIVE EDITOR'));
+                  ? (endReason == 'REJECTED' ? 'EDITOR UNAVAILABLE' : 'REQUEST EXPIRED')
+                  : 'FINDING YOUR EDITOR'));
       displayText = isBroadcastLive
           ? _formatTimer(_acceptSecondsLeft)
-          : ((expiredEd.isNotEmpty || isBroadcastExpired) ? 'Choose Editor' : '~$estMins mins SLA');
+          : ((expiredEd.isNotEmpty || isBroadcastExpired) ? 'Pick Editor' : '~$estMins mins');
       subLabel = isBroadcastLive
-          ? 'Live popup sent to ALL On-Duty Editors • First to accept starts right away'
+          ? 'Sent to all online verified editors • First to accept starts right away'
           : (isBroadcastExpired
-              ? 'No online editor accepted within 3 mins — retry broadcast or pick an Editor'
+              ? 'Retry matching or pick an editor manually'
               : (expiredEd.isNotEmpty
                   ? (endReason == 'REJECTED'
-                      ? '$expiredEd rejected your order — please choose another Editor ID'
-                      : '$expiredEd didn\'t respond in 3 mins — pick another online editor')
-                  : 'Timer starts automatically once an editor accepts'));
+                      ? '$expiredEd is unavailable — choose another editor'
+                      : '$expiredEd didn\'t respond in time — pick another editor')
+                  : 'Countdown begins as soon as an editor accepts'));
       cardIcon = isBroadcastLive
           ? Icons.podcasts_rounded
           : ((expiredEd.isNotEmpty || isBroadcastExpired) ? Icons.swap_horiz_rounded : Icons.radar_rounded);
       gradientColors = (expiredEd.isNotEmpty || isBroadcastExpired)
-          ? const [Color(0xFFDC2626), Color(0xFFB91C1C)]
-          : const [Color(0xFFD97706), Color(0xFFB45309)];
+          ? const [Color(0xFF0F172A), Color(0xFF881337)]
+          : const [Color(0xFF0F172A), Color(0xFF1E293B)];
     } else {
+      final finishingSoon = _remainingSeconds <= 0;
       headerLabel = 'ESTIMATED DELIVERY';
-      displayText = _formatTimer(_remainingSeconds);
+      displayText = finishingSoon ? 'Wrapping Up' : _formatTimer(_remainingSeconds);
       subLabel = editorName.isNotEmpty
-          ? '$editorName accepted & editing live • $_status'
-          : 'Live DB Status: $_status';
+          ? (finishingSoon
+              ? '$editorName is adding final touches to your video'
+              : '$editorName is editing your video live')
+          : 'Your video is being edited live in studio';
       cardIcon = Icons.bolt_rounded;
-      gradientColors = const [Color(0xFF0F172A), Color(0xFFB45309)];
+      gradientColors = const [Color(0xFF0F172A), Color(0xFF1E293B)];
     }
 
     return Container(
@@ -855,9 +920,9 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.14), blurRadius: 14, offset: const Offset(0, 6)),
+          BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 6)),
         ],
       ),
       child: Row(
@@ -867,18 +932,39 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(headerLabel, style: const TextStyle(color: _cardBg, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.9)),
-                const SizedBox(height: 6),
-                Text(displayText, style: const TextStyle(color: _cardBg, fontSize: 28, fontWeight: FontWeight.bold)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _coral.withValues(alpha: 0.20),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    headerLabel,
+                    style: const TextStyle(color: Color(0xFFFDA4AF), fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(displayText, style: const TextStyle(color: _cardBg, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
                 const SizedBox(height: 4),
-                Text(subLabel, style: TextStyle(color: _cardBg.withValues(alpha: 0.92), fontSize: 12)),
+                Text(subLabel, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5, height: 1.35)),
               ],
             ),
           ),
+          const SizedBox(width: 12),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
-            child: Icon(cardIcon, color: _cardBg, size: 32),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: _coral.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
+              ],
+            ),
+            child: Icon(cardIcon, color: _cardBg, size: 28),
           ),
         ],
       ),
@@ -1025,38 +1111,55 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                 Container(
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: _innerBg,
+                    color: _coralLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.lock_clock_rounded, color: _muted, size: 20),
+                  child: const Icon(Icons.lock_clock_rounded, color: _coral, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Live Watch Party Unlocks at 75% ($progressPct% done)',
-                        style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 13),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Live Watch Party unlocks at 75%',
+                              style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 13),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: _coralLight,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '$progressPct%',
+                              style: const TextStyle(color: _coral, fontSize: 11, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       const Text(
-                        'Once editor reaches 75% & shares the preview cut, play and confirm live together.',
-                        style: TextStyle(color: _muted, fontSize: 11.5),
+                        'Once your editor hits 75% & uploads a preview cut, watch and give feedback live together.',
+                        style: TextStyle(color: _muted, fontSize: 11.5, height: 1.3),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
                 value: (progressPct / 100.0).clamp(0.05, 1.0),
-                minHeight: 6,
+                minHeight: 7,
                 backgroundColor: _innerBg,
-                color: _accent,
+                color: _coral,
               ),
             ),
           ],
@@ -1222,9 +1325,9 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Live Order Pipeline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _ink)),
-          const SizedBox(height: 4),
-          const Text('Synced directly with backend PostgreSQL order state', style: TextStyle(fontSize: 12, color: _muted)),
+          const Text('Live Order Progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _ink)),
+          const SizedBox(height: 3),
+          const Text('Real-time updates from your studio editor', style: TextStyle(fontSize: 12, color: _muted)),
           const SizedBox(height: 20),
           ListView.builder(
             shrinkWrap: true,
@@ -1236,14 +1339,14 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
               final isCompleted = step['status'] == 'COMPLETED';
               final isInProgress = step['status'] == 'IN_PROGRESS';
 
-              final Color dotColor = isCompleted ? const Color(0xFF15803D) : (isInProgress ? _accent : _border);
-              final Color lineColor = isCompleted ? const Color(0xFF15803D) : _border;
+              final Color dotColor = isCompleted ? const Color(0xFF16A34A) : (isInProgress ? _coral : _border);
+              final Color lineColor = isCompleted ? const Color(0xFF16A34A) : _border;
 
               Widget dotChild;
               if (isCompleted) {
-                dotChild = const Icon(Icons.check, size: 15, color: Color(0xFF15803D));
+                dotChild = const Icon(Icons.check, size: 15, color: Color(0xFF16A34A));
               } else if (isInProgress) {
-                dotChild = const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: _accent));
+                dotChild = const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: _coral));
               } else {
                 dotChild = Text('${index + 1}', style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.bold));
               }
@@ -1286,7 +1389,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                                 const SizedBox(width: 8),
                                 Text(
                                   step['time'] ?? '',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isInProgress ? _accent : _muted),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isInProgress ? _coral : (isCompleted ? const Color(0xFF16A34A) : _muted)),
                                 ),
                               ],
                             ),
@@ -1316,17 +1419,18 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            radius: 24,
-            backgroundColor: const Color(0xFFFFE4E6),
-            child: Text(initials, style: const TextStyle(color: _accent, fontWeight: FontWeight.bold, fontSize: 16)),
+            radius: 23,
+            backgroundColor: _ink,
+            child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.bold, fontSize: 15)),
-                Text('Assigned Editor • #${_order['orderNumber']}', style: const TextStyle(color: _muted, fontSize: 12)),
+                Text(editorName, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text('Verified Studio Editor • #${_order['orderNumber']}', style: const TextStyle(color: _muted, fontSize: 12)),
               ],
             ),
           ),
@@ -1338,9 +1442,13 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
                   MaterialPageRoute(builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName)),
                 );
               },
-              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: _accent),
-              label: const Text('Chat', style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
-              style: OutlinedButton.styleFrom(side: const BorderSide(color: _accent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15, color: _coral),
+              label: const Text('Chat', style: TextStyle(color: _coral, fontWeight: FontWeight.w800)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: _coral),
+                backgroundColor: _coralLight,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
             ),
         ],
       ),
@@ -1358,9 +1466,9 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Order Details', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _ink)),
+          const Text('Order Summary', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: _ink)),
           const SizedBox(height: 12),
-          _detailRow(Icons.video_file_rounded, 'Source Clip', (_order['mainVideoFilename'] ?? '—').toString()),
+          _detailRow(Icons.movie_creation_outlined, 'Source Footage', _friendlyClipName(_order['mainVideoFilename']?.toString())),
           _detailRow(Icons.notes_rounded, 'Instructions', (_order['instructions'] ?? '—').toString()),
           if (voiceUrl.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -1434,14 +1542,22 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: _accent),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: _innerBg,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 16, color: _ink),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: _muted)),
-                Text(value, style: const TextStyle(fontSize: 13, color: _ink, fontWeight: FontWeight.w500)),
+                Text(label, style: const TextStyle(fontSize: 11, color: _muted, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 1),
+                Text(value, style: const TextStyle(fontSize: 13, color: _ink, fontWeight: FontWeight.w600)),
               ],
             ),
           ),
@@ -1451,38 +1567,94 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
   }
 
   Widget _buildBottomActions() {
+    final orderNum = (_order['orderNumber'] ?? '').toString();
+    final editorName = (_order['assignedEditorName'] ?? '').toString().trim();
+    final customerName = (_order['customerName'] ?? 'Client').toString();
+    final int progressPct = (_order['editProgressPercent'] is num)
+        ? (_order['editProgressPercent'] as num).toInt()
+        : 0;
+    final bool hasPreview = (_order['draftVideoUrl'] ?? '').toString().trim().isNotEmpty;
+    final bool watchPartyReady = progressPct >= 75 || hasPreview || _liveStreamStatus == 'LIVE' || (_liveStreamStatus == 'REQUESTED' && _liveRequestedByRole == 'EDITOR');
+
+    final String primaryLabel;
+    final IconData primaryIcon;
+    final VoidCallback onPrimaryTap;
+
+    if (_isDraftReady || _isCompleted) {
+      primaryLabel = _isCompleted ? 'View & Download' : 'Review Draft';
+      primaryIcon = Icons.rate_review_rounded;
+      onPrimaryTap = () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => DraftReviewScreen(orderData: _order)),
+        ).then((_) => _refreshOrderFromBackend(silent: true));
+      };
+    } else if (watchPartyReady && !_isCancelled) {
+      primaryLabel = 'Open Watch Party';
+      primaryIcon = Icons.podcasts_rounded;
+      onPrimaryTap = () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LiveSyncReviewRoomScreen(
+              order: _order,
+              currentRole: 'CLIENT',
+              currentUserName: customerName,
+            ),
+          ),
+        ).then((_) => _refreshOrderFromBackend(silent: true));
+      };
+    } else if (editorName.isNotEmpty && !_isWaitingAcceptance && !_isCancelled) {
+      primaryLabel = 'Message $editorName';
+      primaryIcon = Icons.chat_bubble_outline_rounded;
+      onPrimaryTap = () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName)),
+        );
+      };
+    } else {
+      primaryLabel = 'Refresh Status';
+      primaryIcon = Icons.refresh_rounded;
+      onPrimaryTap = () => _refreshOrderFromBackend();
+    }
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: const BoxDecoration(color: _cardBg, border: Border(top: BorderSide(color: _border))),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _ink,
-                side: const BorderSide(color: _border),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Back to Home'),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () => _refreshOrderFromBackend(),
-              icon: const Icon(Icons.refresh_rounded, size: 17),
-              label: const Text('Sync Live Status', style: TextStyle(fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _accent,
-                foregroundColor: _cardBg,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _ink,
+                  side: const BorderSide(color: _border, width: 1.2),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Back to Home', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: onPrimaryTap,
+                icon: Icon(primaryIcon, size: 17),
+                label: Text(primaryLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _coral,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

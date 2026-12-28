@@ -1142,49 +1142,270 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHeroQuickStartCard(int onlineCount) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _border),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF3E2A1E).withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFFFEDD5), borderRadius: BorderRadius.circular(6)),
-                  child: const Text('EXPRESS 20-MIN STUDIO', style: TextStyle(color: Color(0xFFC2410C), fontSize: 10, fontWeight: FontWeight.w800)),
+    final hasOnline = onlineCount > 0;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final isWide = box.maxWidth >= 540;
+        final artWidth = isWide ? 225.0 : 172.0;
+        final rightContentPad = isWide ? 220.0 : 132.0;
+
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF1A0B05).withValues(alpha: 0.30),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: const Color(0xFFEA580C).withValues(alpha: 0.16),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF471C0B),
+                    Color(0xFF2C1309),
+                    Color(0xFF230E06),
+                  ],
+                  stops: [0.0, 0.52, 1.0],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                const SizedBox(height: 8),
-                const Text('Get your Reel edited live in ~20 mins', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('$onlineCount verified editors ready right now.', style: const TextStyle(color: _muted, fontSize: 12)),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () => _openRapidStudio(),
-                  icon: const Icon(Icons.cloud_upload_rounded, size: 17),
-                  label: const Text('Upload & Start Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _accent,
-                    foregroundColor: _cardBg,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  width: 1.2,
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Stack(
+                children: [
+                  // Warm radial studio backlight behind 3D objects
+                  Positioned(
+                    right: -24,
+                    top: -24,
+                    child: Container(
+                      width: 210,
+                      height: 210,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            const Color(0xFFF97316).withValues(alpha: 0.28),
+                            const Color(0xFFEA580C).withValues(alpha: 0.08),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  // 3D Glossy Studio Illustration blended seamlessly on right
+                  Positioned(
+                    right: isWide ? 8 : -6,
+                    top: 0,
+                    bottom: 0,
+                    width: artWidth,
+                    child: ShaderMask(
+                      shaderCallback: (bounds) => const LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          Colors.white,
+                          Colors.white,
+                        ],
+                        stops: [0.0, 0.30, 1.0],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ).createShader(bounds),
+                      blendMode: BlendMode.dstIn,
+                      child: Image.asset(
+                        'assets/images/hero_studio_3d.jpg',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  // Left scrim for razor-sharp readability over artwork edge
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF2C1309).withValues(alpha: 0.92),
+                            const Color(0xFF2C1309).withValues(alpha: 0.58),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.52, 0.85],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Top gloss bevel highlight
+                  Positioned(
+                    top: 0,
+                    left: 20,
+                    right: 20,
+                    height: 1.2,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.30),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Foreground studio copy & 3D tactile CTA
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(18, 18, rightContentPad, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFEA580C).withValues(alpha: 0.40),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bolt_rounded, color: Colors.white, size: 12),
+                              SizedBox(width: 3),
+                              Text(
+                                'EXPRESS 20-MIN STUDIO',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.8,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Get your Reel edited live in ~20 mins',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 17.5,
+                            fontWeight: FontWeight.w900,
+                            height: 1.2,
+                            letterSpacing: -0.2,
+                            shadows: [
+                              Shadow(color: Color(0x88000000), blurRadius: 6, offset: Offset(0, 2)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: hasOnline ? const Color(0xFF22C55E) : const Color(0xFFFDBA74),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (hasOnline ? const Color(0xFF22C55E) : const Color(0xFFFDBA74))
+                                        .withValues(alpha: 0.65),
+                                    blurRadius: 6,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '$onlineCount verified editors ready right now.',
+                                style: const TextStyle(
+                                  color: Color(0xFFFED7AA),
+                                  fontSize: 11.8,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => _openRapidStudio(),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFFFF8A2B), Color(0xFFEA580C)],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border(
+                                  top: BorderSide(color: Colors.white.withValues(alpha: 0.42), width: 1),
+                                  bottom: const BorderSide(color: Color(0xFF9A3412), width: 3),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFEA580C).withValues(alpha: 0.45),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.cloud_upload_rounded, size: 17, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Upload & Start Edit',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

@@ -82,6 +82,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   String _assignmentMode = 'AUTO'; // 'AUTO' or 'CUSTOMER_CHOSEN'
   Map<String, dynamic>? _selectedEditor;
   bool _showReferenceTools = false;
+  bool _showRefPreview = false;
 
   List<Map<String, dynamic>> _onlineEditors = [];
 
@@ -1196,60 +1197,93 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       final refStreamUrl = _refStoredFilename != null
           ? '${ApiConfig.baseUrl}/api/media/stream/${Uri.encodeComponent(_refStoredFilename!)}'
           : '';
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.green.shade50,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.green.shade400),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.green, size: 22),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _refOriginalName ?? _refStoredFilename ?? 'Reference Video',
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check_rounded, color: Color(0xFF34D399), size: 13),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Sample Reference Attached',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13.5),
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
                       ),
-                      const Text(
-                        'Reference video uploaded to studio',
-                        style: TextStyle(color: Colors.green, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                    if (refStreamUrl.isNotEmpty)
+                      InkWell(
+                        onTap: () => setState(() => _showRefPreview = !_showRefPreview),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _showRefPreview ? 'Hide' : 'Preview',
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                _showRefPreview ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                color: Colors.white,
+                                size: 14,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _isRefUploaded = false;
+                          _showRefPreview = false;
+                          _refStoredFilename = null;
+                          _refOriginalName = null;
+                          _referenceLinkController.clear();
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.72), size: 16),
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Remove reference video',
-                  icon: const Icon(Icons.close, color: Colors.black54, size: 20),
-                  onPressed: () {
-                    setState(() {
-                      _isRefUploaded = false;
-                      _refStoredFilename = null;
-                      _refOriginalName = null;
-                      _referenceLinkController.clear();
-                    });
-                  },
-                ),
-              ],
-            ),
-            if (refStreamUrl.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              LiveVideoPlayerWidget(
-                videoUrl: refStreamUrl,
-                height: 170,
-                controller: _refVideoController,
               ),
+              if (_showRefPreview && refStreamUrl.isNotEmpty)
+                LiveVideoPlayerWidget(
+                  videoUrl: refStreamUrl,
+                  height: 170,
+                  controller: _refVideoController,
+                ),
             ],
-          ],
+          ),
         ),
       );
     }
@@ -1339,46 +1373,45 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   Widget _buildInstructions() {
     const vibeChips = [
       '⚡ Fast Cuts',
-      '📝 Hormozi Captions',
+      '📝 Captions',
       '🎵 Beat Sync',
-      '🎬 Cinema Grade',
+      '🎬 Cinema',
       '🔥 Viral Hook',
     ];
     final currentText = _instructionsController.text;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: vibeChips.map((chip) {
               final clean = chip.substring(2).trim();
               final active = currentText.toLowerCase().contains(clean.toLowerCase());
-              return Padding(
-                padding: const EdgeInsets.only(right: 7, bottom: 10),
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      if (active) return;
-                      final existing = _instructionsController.text.trim();
-                      _instructionsController.text = existing.isEmpty ? clean : '$existing, $clean';
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: active ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: active ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
-                    ),
-                    child: Text(
-                      chip,
-                      style: TextStyle(
-                        color: active ? Colors.white : const Color(0xFF334155),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+              return InkWell(
+                onTap: () {
+                  setState(() {
+                    if (active) return;
+                    final existing = _instructionsController.text.trim();
+                    _instructionsController.text = existing.isEmpty ? clean : '$existing, $clean';
+                  });
+                },
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+                  decoration: BoxDecoration(
+                    color: active ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: active ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0)),
+                  ),
+                  child: Text(
+                    chip,
+                    style: TextStyle(
+                      color: active ? Colors.white : const Color(0xFF334155),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -1484,10 +1517,10 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
 
     if (_voiceInstructionUrl != null && _voiceInstructionUrl!.isNotEmpty) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Colors.green.shade200)),
-          color: Colors.green.shade50,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: const BoxDecoration(
+          color: Color(0xFF0F172A),
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(13)),
         ),
         child: Row(
           children: [
@@ -1495,9 +1528,9 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
               onTap: _togglePlayRecordedVoice,
               borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
-                  color: _isPlayingVoice ? Colors.green.shade700 : Colors.pink.shade600,
+                  color: _isPlayingVoice ? const Color(0xFF10B981) : const Color(0xFFE11D48),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -1506,12 +1539,12 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     Icon(
                       _isPlayingVoice ? Icons.stop_rounded : Icons.play_arrow_rounded,
                       color: Colors.white,
-                      size: 18,
+                      size: 16,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      _isPlayingVoice ? 'Stop' : 'Play (${_voiceDurationSeconds}s)',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                      _isPlayingVoice ? 'Stop' : 'Play',
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
@@ -1519,24 +1552,39 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  const Text(
-                    'Voice Note Attached',
-                    style: TextStyle(color: Colors.black87, fontSize: 12.5, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    'Editor can play & listen in Studio',
-                    style: TextStyle(color: Colors.green.shade800, fontSize: 11),
+                  ...List.generate(6, (idx) {
+                    final h = [7.0, 13.0, 9.0, 15.0, 11.0, 7.0][idx];
+                    return Container(
+                      margin: const EdgeInsets.only(right: 2.5),
+                      width: 2.5,
+                      height: h,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF43F5E).withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Voice Note • ${_voiceDurationSeconds}s',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ],
               ),
             ),
-            IconButton(
-              tooltip: 'Re-record voice note',
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.black54, size: 20),
-              onPressed: _clearRecordedVoice,
+            InkWell(
+              onTap: _clearRecordedVoice,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.delete_outline_rounded, color: Colors.white.withValues(alpha: 0.72), size: 18),
+              ),
             ),
           ],
         ),

@@ -1308,14 +1308,14 @@ class _HomePageState extends State<HomePage> {
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFFF43F5E), Color(0xFF0F172A)],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
+                                  colors: [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border(
-                                  top: BorderSide(color: Colors.white.withValues(alpha: 0.42), width: 1),
-                                  bottom: const BorderSide(color: Color(0xFF0F172A), width: 3),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.24),
+                                  width: 1,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
@@ -2173,11 +2173,9 @@ class _HomePageState extends State<HomePage> {
                             end: Alignment.bottomCenter,
                           ),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: isOff ? const Color(0xFF0F172A) : const Color(0xFF0F172A),
-                              width: 2.5,
-                            ),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: isOff ? 0.14 : 0.22),
+                            width: 1,
                           ),
                           boxShadow: [
                             BoxShadow(

@@ -1925,7 +1925,6 @@ class _HomePageState extends State<HomePage> {
     final isBusy = status == 'BUSY';
     final isOff = status == 'OFFLINE';
     final dotColor = isOff ? const Color(0xFF94A3B8) : (isBusy ? const Color(0xFFD97706) : const Color(0xFF16A34A));
-    final statusBg = isOff ? const Color(0xFFF1F5F9) : (isBusy ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7));
     final initials = name.split(' ').where((e) => e.isNotEmpty).map((e) => e[0].toUpperCase()).take(2).join();
     final displayName = name.isEmpty ? 'Editor' : '${name[0].toUpperCase()}${name.substring(1)}';
     final rawPhoto = (ed['profilePhotoUrl'] ?? ed['avatar'] ?? '').toString().trim();
@@ -1933,10 +1932,8 @@ class _HomePageState extends State<HomePage> {
     final isCertified = ed['isCertified'] == true;
 
     final headerColors = isOff
-        ? [const Color(0xFF1E293B), const Color(0xFF334155)]
-        : (isBusy
-            ? [const Color(0xFFB45309), const Color(0xFF0F172A)]
-            : [const Color(0xFF0F172A), const Color(0xFFE11D48)]);
+        ? [const Color(0xFF334155), const Color(0xFF475569)]
+        : [const Color(0xFF0F172A), const Color(0xFF1E293B)];
 
     return InkWell(
       onTap: isOff ? () => _openEditorsDirectory('Insta Reels') : () => _openRapidStudio(editor: ed),
@@ -1961,7 +1958,7 @@ class _HomePageState extends State<HomePage> {
               color: _cardBg,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isOff ? const Color(0xFFE2E8F0) : const Color(0xFFFECDD3),
+                color: const Color(0xFFE2E8F0),
                 width: 1.2,
               ),
             ),
@@ -1989,7 +1986,9 @@ class _HomePageState extends State<HomePage> {
                               gradient: LinearGradient(
                                 colors: isOff
                                     ? [const Color(0xFF94A3B8), const Color(0xFFCBD5E1)]
-                                    : [const Color(0xFFFDE047), const Color(0xFFE11D48)],
+                                    : (isBusy
+                                        ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
+                                        : [const Color(0xFF16A34A), const Color(0xFF34D399)]),
                               ),
                               boxShadow: [
                                 BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 8, offset: const Offset(0, 3)),
@@ -1997,12 +1996,12 @@ class _HomePageState extends State<HomePage> {
                             ),
                             child: CircleAvatar(
                               radius: 21,
-                              backgroundColor: const Color(0xFFFFF1F2),
+                              backgroundColor: const Color(0xFFF1F5F9),
                               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
                               child: photoUrl == null
                                   ? Text(
                                       initials.isEmpty ? 'E' : initials,
-                                      style: const TextStyle(color: Color(0xFFBE123C), fontWeight: FontWeight.w900, fontSize: 14),
+                                      style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 14),
                                     )
                                   : null,
                             ),
@@ -2090,7 +2089,7 @@ class _HomePageState extends State<HomePage> {
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFE4E6),
+                              color: const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Icon(Icons.movie_filter_rounded, size: 12, color: Color(0xFF0F172A)),
@@ -2117,13 +2116,13 @@ class _HomePageState extends State<HomePage> {
                             itemBuilder: (_, idx) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFF1F2),
+                                color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(7),
-                                border: Border.all(color: const Color(0xFFFDA4AF)),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
                               ),
                               child: Text(
                                 swTags[idx],
-                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF1E293B)),
                               ),
                             ),
                           ),
@@ -2136,7 +2135,7 @@ class _HomePageState extends State<HomePage> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(13, 8, 13, 10),
                   decoration: BoxDecoration(
-                    color: statusBg.withValues(alpha: 0.45),
+                    color: const Color(0xFFF8FAFC),
                     border: Border(top: BorderSide(color: _border.withValues(alpha: 0.7))),
                   ),
                   child: Row(
@@ -2168,9 +2167,9 @@ class _HomePageState extends State<HomePage> {
                                 ? [const Color(0xFF334155), const Color(0xFF1E293B)]
                                 : (isBusy
                                     ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
-                                    : [const Color(0xFFF43F5E), const Color(0xFF0F172A)]),
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
+                                    : [const Color(0xFFF43F5E), const Color(0xFFE11D48)]),
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(

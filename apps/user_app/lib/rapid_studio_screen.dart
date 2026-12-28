@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'order_timeline_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:math';
 import 'player/video_player_controller.dart';
@@ -42,13 +43,10 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   bool _isVideoUploaded = false;
   double _uploadProgress = 0.0;
   String? _uploadedFilename;
-  String? _uploadedOriginalName;
   int _uploadedFileSize = 0;
 
   late final LiveVideoController _mainVideoController;
   late final LiveVideoController _refVideoController;
-  bool _mainIsPlaying = false;
-  int _mainCurrentSec = 0;
 
   // Real Voice Instruction Recording & Playback
   bool _isRecordingVoice = false;
@@ -169,10 +167,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           setState(() {
             _isVideoUploaded = false;
             _uploadedFilename = null;
-            _uploadedOriginalName = null;
             _videoDuration = 0;
-            _mainCurrentSec = 0;
-            _mainIsPlaying = false;
             _finalPrice = max(1, _minPrice - _discount);
             _limitErrorText =
                 'Uploaded clip is $actualLabel, but ${widget.categoryName} allows max $maxLabel (${_maxDurationSeconds ~/ 60} mins). Please upload a shorter clip.';
@@ -190,18 +185,6 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           _finalPrice = _calculateAdminPrice(durSec);
           _etaMins = max(10, 15 + (_videoDuration ~/ 15));
         });
-      },
-      onTimeChanged: (sec) {
-        if (!mounted) return;
-        if (_mainCurrentSec != sec) {
-          setState(() => _mainCurrentSec = sec);
-        }
-      },
-      onPlayStateChanged: (playing) {
-        if (!mounted) return;
-        if (_mainIsPlaying != playing) {
-          setState(() => _mainIsPlaying = playing);
-        }
       },
     );
     _refVideoController = LiveVideoController();
@@ -420,10 +403,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           _isUploading = true;
           _uploadProgress = 0.1;
           _uploadedFilename = filename;
-          _uploadedOriginalName = filename;
           _uploadedFileSize = fileSize;
-          _mainCurrentSec = 0;
-          _mainIsPlaying = false;
         });
 
         // Upload to Spring Boot Media API
@@ -476,38 +456,52 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
+    final maxStep1Label = maxMins % 1 == 0 ? '${maxMins.toInt()}m' : '${maxMins.toStringAsFixed(1)}m';
     return Scaffold(
       backgroundColor: const Color(0xFFF3F5F9),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFF1E3A8A),
         elevation: 0,
-        scrolledUnderElevation: 0.5,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        centerTitle: false,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        iconTheme: const IconThemeData(color: Colors.white),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         title: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Rapid Studio',
-              style: TextStyle(
-                color: Color(0xFF0F172A),
-                fontWeight: FontWeight.w900,
-                fontSize: 17.5,
+            const Flexible(
+              child: Text(
+                'Rapid Studio',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
               decoration: BoxDecoration(
-                color: const Color(0xFFDBEAFE),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white.withValues(alpha: 0.94),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 widget.categoryName,
                 style: const TextStyle(
-                  color: Color(0xFF1E40AF),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E3A8A),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
@@ -531,6 +525,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                     stepNumber: 1,
                     title: 'Upload Main Footage',
                     accentColors: const [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+                    trailingBadge: '₹$_minPrice–₹$_maxPrice • Max $maxStep1Label',
                     child: _buildUploadDropzone(),
                   ),
 
@@ -571,123 +566,176 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           ),
         ),
       ),
-      // 3D Elevated Floating Checkout Dock
+      // Clean Zomato/Blinkit-Style 2-Tier Checkout Dock (Zero Clipping)
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.09),
               blurRadius: 20,
               offset: const Offset(0, -6),
             )
           ],
         ),
         child: SafeArea(
+          top: false,
           child: Align(
             alignment: centerAlignment,
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Total Studio Estimate', style: TextStyle(color: Color(0xFF64748B), fontSize: 11.5, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Text('\u20B9$_finalPrice', style: const TextStyle(color: Color(0xFF0F172A), fontSize: 25, fontWeight: FontWeight.w900)),
-                          if (_isVideoUploaded) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                border: Border.all(color: const Color(0xFFBFDBFE)),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text('~${_etaMins}m ETA', style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 10.5, fontWeight: FontWeight.w800)),
-                            ),
-                          ]
-                        ],
+                  GestureDetector(
+                    onTap: () => _showAddMoneyCheckoutModal(neededAmount: max(100, (_finalPrice - _walletBalance).ceil())),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: (!_walletLoaded || _walletBalance >= _finalPrice)
+                            ? const Color(0xFFECFDF5)
+                            : const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: (!_walletLoaded || _walletBalance >= _finalPrice)
+                              ? const Color(0xFFA7F3D0)
+                              : const Color(0xFFBFDBFE),
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      GestureDetector(
-                        onTap: () => _showAddMoneyCheckoutModal(neededAmount: max(100, (_finalPrice - _walletBalance).ceil())),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.shield_rounded, size: 12, color: Color(0xFF0F766E)),
-                            const SizedBox(width: 4),
-                            Text(
-                              _walletLoaded
-                                  ? 'Wallet: ₹${_walletBalance.toInt()} • Escrow Protected'
-                                  : 'EditGo Escrow Protected',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.verified_user_rounded, size: 14, color: Color(0xFF0F766E)),
+                          const SizedBox(width: 6),
+                          const Expanded(
+                            child: Text(
+                              'EditGo Escrow Protected',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: (!_walletLoaded || _walletBalance >= _finalPrice) ? const Color(0xFF0F766E) : const Color(0xFFDC2626),
-                                fontSize: 10.5,
+                                color: Color(0xFF0F766E),
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            if (_walletLoaded && _walletBalance < _finalPrice) ...[
-                              const SizedBox(width: 4),
-                              const Text('• +Add', style: TextStyle(color: Color(0xFF1E3A8A), fontSize: 10.5, fontWeight: FontWeight.w900)),
+                          ),
+                          if (_walletLoaded) ...[
+                            Text(
+                              'Wallet: ₹${_walletBalance.toInt()}',
+                              style: TextStyle(
+                                color: _walletBalance >= _finalPrice ? const Color(0xFF065F46) : const Color(0xFF1E3A8A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            if (_walletBalance < _finalPrice) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E3A8A),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  '+ Add',
+                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900),
+                                ),
+                              ),
                             ],
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Studio Total',
+                              style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 1),
+                            Row(
+                              children: [
+                                Text(
+                                  '\u20B9$_finalPrice',
+                                  style: const TextStyle(color: Color(0xFF0F172A), fontSize: 23, fontWeight: FontWeight.w900),
+                                ),
+                                if (_isVideoUploaded) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEFF6FF),
+                                      border: Border.all(color: const Color(0xFFBFDBFE)),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '~${_etaMins}m ETA',
+                                      style: const TextStyle(color: Color(0xFF1E40AF), fontSize: 10.5, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: (_isVideoUploaded && !_isSubmittingOrder)
-                          ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)], begin: Alignment.topLeft, end: Alignment.bottomRight)
-                          : null,
-                      color: (_isVideoUploaded && !_isSubmittingOrder) ? null : const Color(0xFFE2E8F0),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: (_isVideoUploaded && !_isSubmittingOrder)
-                          ? [
-                              BoxShadow(
-                                color: const Color(0xFF1E3A8A).withValues(alpha: 0.36),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: ElevatedButton(
-                      onPressed: (_isVideoUploaded && !_isSubmittingOrder) ? () => _handlePlaceOrder() : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        disabledBackgroundColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        disabledForegroundColor: const Color(0xFF94A3B8),
-                        shadowColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 15),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
+                      const SizedBox(width: 12),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: (_isVideoUploaded && !_isSubmittingOrder)
+                              ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)], begin: Alignment.topLeft, end: Alignment.bottomRight)
+                              : null,
+                          color: (_isVideoUploaded && !_isSubmittingOrder) ? null : const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: (_isVideoUploaded && !_isSubmittingOrder)
+                              ? [
+                                  BoxShadow(
+                                    color: const Color(0xFF1E3A8A).withValues(alpha: 0.34),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: ElevatedButton(
+                          onPressed: (_isVideoUploaded && !_isSubmittingOrder) ? () => _handlePlaceOrder() : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            disabledBackgroundColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: const Color(0xFF94A3B8),
+                            shadowColor: Colors.transparent,
+                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13.5),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            elevation: 0,
+                          ),
+                          child: _isSubmittingOrder
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('Place Order', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+                                    SizedBox(width: 6),
+                                    Icon(Icons.arrow_forward_rounded, size: 17),
+                                  ],
+                                ),
+                        ),
                       ),
-                      child: _isSubmittingOrder
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('Place Order', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
-                                SizedBox(width: 6),
-                                Icon(Icons.arrow_forward_rounded, size: 18),
-                              ],
-                            ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -829,6 +877,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     required int stepNumber,
     required String title,
     required List<Color> accentColors,
+    String? trailingBadge,
     required Widget child,
   }) {
     return Container(
@@ -887,6 +936,21 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                   style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15.5, fontWeight: FontWeight.w900),
                 ),
               ),
+              if (trailingBadge != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: Text(
+                    trailingBadge,
+                    style: const TextStyle(color: Color(0xFF1E3A8A), fontSize: 10.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -897,32 +961,9 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   }
 
   Widget _buildUploadDropzone() {
-    final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
-    final maxLimitLabel = maxMins % 1 == 0 ? '${maxMins.toInt()} mins' : '${maxMins.toStringAsFixed(1)} mins';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF93C5FD)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.price_check_rounded, size: 17, color: Colors.blue.shade800),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Studio Rate: ₹$_minPrice–₹$_maxPrice • Max $maxLimitLabel',
-                  style: TextStyle(color: Colors.blue.shade900, fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
         if (_limitErrorText != null)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
@@ -953,16 +994,25 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: _isVideoUploaded
-                    ? [const Color(0xFFECFDF5), const Color(0xFFD1FAE5)]
-                    : [const Color(0xFFFFFBF7), const Color(0xFFFFF3E6)],
+                    ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+                    : [const Color(0xFFF8FAFF), const Color(0xFFEFF6FF)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: _isVideoUploaded ? const Color(0xFF34D399) : const Color(0xFFBFDBFE),
-                width: 1.6,
+                color: _isVideoUploaded ? const Color(0xFF334155) : const Color(0xFFBFDBFE),
+                width: 1.4,
               ),
+              boxShadow: _isVideoUploaded
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
             ),
             child: _isUploading
                 ? _buildUploadingState()
@@ -1027,100 +1077,89 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         ? '${ApiConfig.baseUrl}/api/media/stream/${Uri.encodeComponent(_uploadedFilename!)}'
         : '';
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(17),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.green, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _uploadedOriginalName ?? _uploadedFilename ?? 'Uploaded Video',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 13.5),
-                    ),
-                    Text(
-                      'Length: ${_formatDuration(_videoDuration)} • Auto-priced: ₹$_finalPrice (₹$_minPrice–₹$_maxPrice)',
-                      style: TextStyle(color: Colors.green.shade700, fontSize: 11.5, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Remove video & choose another',
-                icon: const Icon(Icons.close_rounded, color: Colors.black54, size: 20),
-                onPressed: () {
-                  setState(() {
-                    _isVideoUploaded = false;
-                    _uploadedFilename = null;
-                    _uploadedOriginalName = null;
-                    _videoDuration = 0;
-                    _mainCurrentSec = 0;
-                    _mainIsPlaying = false;
-                    _finalPrice = max(1, _minPrice - _discount);
-                    _limitErrorText = null;
-                  });
-                },
-              ),
-            ],
-          ),
-          if (streamUrl.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: LiveVideoPlayerWidget(
-                  videoUrl: streamUrl,
-                  height: 240,
-                  controller: _mainVideoController,
-                ),
-              ),
+          if (streamUrl.isNotEmpty)
+            LiveVideoPlayerWidget(
+              videoUrl: streamUrl,
+              height: 230,
+              controller: _mainVideoController,
             ),
-            const SizedBox(height: 10),
-            Row(
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+            color: const Color(0xFF0F172A),
+            child: Row(
               children: [
-                ElevatedButton.icon(
-                  onPressed: () {
-                    _mainVideoController.syncPlayback(
-                      seconds: _mainCurrentSec,
-                      isPlaying: !_mainIsPlaying,
-                    );
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check_rounded, color: Color(0xFF34D399), size: 15),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Clip Ready',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                      ),
+                      Text(
+                        '${_formatDuration(_videoDuration)} • ₹$_finalPrice',
+                        style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+                InkWell(
+                  onTap: _pickAndUploadRealVideo,
+                  borderRadius: BorderRadius.circular(9),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.swap_horiz_rounded, size: 15, color: Colors.white),
+                        SizedBox(width: 4),
+                        Text('Replace', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _isVideoUploaded = false;
+                      _uploadedFilename = null;
+                      _videoDuration = 0;
+                      _finalPrice = max(1, _minPrice - _discount);
+                      _limitErrorText = null;
+                    });
                   },
-                  icon: Icon(_mainIsPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 18),
-                  label: Text(
-                    _mainIsPlaying ? 'Pause' : 'Play Video',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  borderRadius: BorderRadius.circular(9),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(Icons.close_rounded, color: Color(0xFFFCA5A5), size: 16),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade600,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '${_formatDuration(_mainCurrentSec)} / ${_formatDuration(_videoDuration)}',
-                  style: const TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: _pickAndUploadRealVideo,
-                  icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                  label: const Text('Replace', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(foregroundColor: Colors.blue.shade800),
                 ),
               ],
             ),
-          ],
+          ),
         ],
       ),
     );

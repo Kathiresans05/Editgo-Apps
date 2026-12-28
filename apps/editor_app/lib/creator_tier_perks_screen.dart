@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class CreatorTierPerksScreen extends StatefulWidget {
   final String editorName;
@@ -39,10 +39,10 @@ class _CreatorTierPerksScreenState extends State<CreatorTierPerksScreen> {
   Future<void> _fetchTierProgress() async {
     try {
       final enc = Uri.encodeComponent(widget.editorName);
-      final profileRes = await http
+      final profileRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
           .timeout(const Duration(seconds: 30));
-      final ordersRes = await http
+      final ordersRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
           .timeout(const Duration(seconds: 30));
 

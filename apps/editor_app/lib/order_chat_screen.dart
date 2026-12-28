@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'config/api_config.dart';
@@ -114,7 +113,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
 
   Future<void> _fetchMessages({bool scroll = false}) async {
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {

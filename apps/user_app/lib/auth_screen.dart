@@ -62,7 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(payload),
           )
-          .timeout(const Duration(seconds: 65));
+          .timeout(const Duration(seconds: 90));
 
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['token'] != null) {

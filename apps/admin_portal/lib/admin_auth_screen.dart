@@ -46,7 +46,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
               'password': _passwordCtrl.text,
             }),
           )
-          .timeout(const Duration(seconds: 65));
+          .timeout(const Duration(seconds: 90));
 
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['token'] != null) {

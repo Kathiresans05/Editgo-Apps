@@ -6,7 +6,7 @@ class AuthHttp {
     final map = <String, String>{...?extra};
     try {
       final token = await EditorSessionStorage.read('jwt_token')
-          .timeout(const Duration(milliseconds: 400), onTimeout: () => null);
+          .timeout(const Duration(seconds: 2), onTimeout: () => null);
       if (token != null && token.isNotEmpty) {
         map['Authorization'] = 'Bearer $token';
       }

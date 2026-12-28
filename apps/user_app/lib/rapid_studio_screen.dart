@@ -90,7 +90,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
 
   Future<void> _fetchLiveEditors() async {
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
@@ -106,7 +106,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
 
   Future<void> _fetchAdminCategoryPricing() async {
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/services'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
@@ -1774,7 +1774,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       const storage = FlutterSecureStorage();
       final email = await storage.read(key: 'user_email') ?? '';
       if (email.isEmpty) return;
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/user/${Uri.encodeComponent(email)}'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {

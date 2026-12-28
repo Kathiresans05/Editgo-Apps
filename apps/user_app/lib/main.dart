@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
 import 'auth_screen.dart';
 import 'draft_review_screen.dart';
 import 'live_sync_review_room_screen.dart';
@@ -71,7 +70,7 @@ class _AuthCheckScreenState extends State<AuthCheckScreen> {
       final res = await AuthHttp.get(
         Uri.parse('${ApiConfig.baseUrl}/api/auth/me'),
         headers: {'Authorization': 'Bearer $token'},
-      ).timeout(const Duration(seconds: 65));
+      ).timeout(const Duration(seconds: 90));
 
       if (!mounted) return;
       if (res.statusCode == 200) {
@@ -264,7 +263,7 @@ class _HomePageState extends State<HomePage> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _backendError = 'Cannot connect to backend (localhost:8080)');
+      if (mounted) setState(() => _backendError = 'Cannot connect to backend (${ApiConfig.baseUrl})');
     }
   }
 
@@ -288,7 +287,7 @@ class _HomePageState extends State<HomePage> {
         setState(() => _editors = list);
       }
     } catch (_) {
-      if (mounted) setState(() => _backendError = 'Cannot connect to backend (localhost:8080)');
+      if (mounted) setState(() => _backendError = 'Cannot connect to backend (${ApiConfig.baseUrl})');
     }
   }
 
@@ -304,7 +303,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _fetchOrders() async {
     try {
       if (_userEmail.isNotEmpty) {
-        final myRes = await http
+        final myRes = await AuthHttp
             .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(_userEmail)}'))
             .timeout(const Duration(seconds: 30));
         if (myRes.statusCode == 200 && mounted) {
@@ -315,7 +314,7 @@ class _HomePageState extends State<HomePage> {
             final ordNum = (ongoing.first['orderNumber'] ?? '').toString();
             if (ordNum.isNotEmpty) {
               try {
-                final rRes = await http
+                final rRes = await AuthHttp
                     .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum/sync-room'))
                     .timeout(const Duration(seconds: 30));
                 if (rRes.statusCode == 200) {
@@ -423,10 +422,22 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: _canvasBg,
       appBar: _navIndex == 0
           ? PreferredSize(
-        preferredSize: const Size.fromHeight(118),
+        preferredSize: const Size.fromHeight(120),
         child: Container(
-          decoration: const BoxDecoration(
-            color: Colors.orange,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFEA580C).withValues(alpha: 0.24),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: SafeArea(
             child: Padding(
@@ -2298,107 +2309,152 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
 
     return Scaffold(
       backgroundColor: _HomePageState._canvasBg,
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.embeddedInTab,
-        backgroundColor: _HomePageState._cardBg,
-        foregroundColor: _HomePageState._ink,
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        titleSpacing: widget.embeddedInTab ? 16 : 0,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('All Edit Styles & Designs', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: _HomePageState._ink)),
-            Text('Tap any style to launch Rapid Studio', style: TextStyle(fontSize: 11, color: _HomePageState._muted)),
-          ],
-        ),
-        actions: [
+      body: Column(
+        children: [
           Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFEDD5),
-              borderRadius: BorderRadius.circular(14),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFEA580C).withValues(alpha: 0.26),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-            child: Text(
-              '${filtered.length} Styles',
-              style: const TextStyle(color: Color(0xFFC2410C), fontSize: 11, fontWeight: FontWeight.w800),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        if (!widget.embeddedInTab) ...[
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'All Edit Styles & Designs',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.2),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Tap any style to launch Rapid Studio',
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFFFFEDD5), fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2)),
+                            ],
+                          ),
+                          child: Text(
+                            '${filtered.length} Styles',
+                            style: const TextStyle(color: Color(0xFFC2410C), fontSize: 11, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3)),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _searchCtrl,
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                        style: const TextStyle(fontSize: 13.5, color: _HomePageState._ink),
+                        decoration: InputDecoration(
+                          hintText: 'Search Reels, Posters, Vlogs, Thumbnails...',
+                          hintStyle: const TextStyle(fontSize: 13, color: _HomePageState._muted),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFFEA580C)),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded, size: 18, color: _HomePageState._muted),
+                                  onPressed: () {
+                                    _searchCtrl.clear();
+                                    setState(() => _query = '');
+                                  },
+                                )
+                              : null,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              color: _HomePageState._cardBg,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  TextField(
-                    controller: _searchCtrl,
-                    onChanged: (v) => setState(() => _query = v.trim()),
-                    style: const TextStyle(fontSize: 13.5, color: _HomePageState._ink),
-                    decoration: InputDecoration(
-                      hintText: 'Search Reels, Posters, Vlogs, Thumbnails...',
-                      hintStyle: const TextStyle(fontSize: 13, color: _HomePageState._muted),
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20, color: _HomePageState._muted),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 18, color: _HomePageState._muted),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _query = '');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: _HomePageState._innerBg,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _buildFilterChip('ALL', 'All (${widget.styles.length})'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('VIDEO', 'Video Edits'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('DESIGN', 'Posters & Designs'),
-                    ],
-                  ),
+                  _buildFilterChip('ALL', 'All (${widget.styles.length})'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('VIDEO', 'Video Edits'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('DESIGN', 'Posters & Designs'),
                 ],
               ),
             ),
-            const Divider(height: 1, color: _HomePageState._border),
-            Expanded(
-              child: filtered.isEmpty
-                  ? const Center(
-                      child: Text('No edit styles match your filter.', style: TextStyle(color: _HomePageState._muted, fontSize: 13.5)),
-                    )
-                  : LayoutBuilder(
-                      builder: (_, constraints) {
-                        final cols = constraints.maxWidth >= 720 ? 5 : 3;
-                        return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                          itemCount: filtered.length,
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: cols,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: cols >= 5 ? 0.78 : 0.71,
-                          ),
-                          itemBuilder: (_, idx) => widget.buildTile(
-                            filtered[idx],
-                            widget.embeddedInTab ? () {} : () => Navigator.pop(context),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: filtered.isEmpty
+                ? const Center(
+                    child: Text('No edit styles match your filter.', style: TextStyle(color: _HomePageState._muted, fontSize: 13.5)),
+                  )
+                : LayoutBuilder(
+                    builder: (_, constraints) {
+                      final cols = constraints.maxWidth >= 720 ? 5 : 3;
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                        itemCount: filtered.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: cols >= 5 ? 0.78 : 0.71,
+                        ),
+                        itemBuilder: (_, idx) => widget.buildTile(
+                          filtered[idx],
+                          widget.embeddedInTab ? () {} : () => Navigator.pop(context),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

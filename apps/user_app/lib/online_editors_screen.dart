@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'player/video_player_widget.dart';
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class OnlineEditorsScreen extends StatefulWidget {
   final String categoryName;
@@ -62,7 +62,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
       });
     }
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
@@ -96,7 +96,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Cannot connect to backend (localhost:8080). Make sure Spring Boot server is running.';
+          _errorMessage = 'Cannot connect to backend (${ApiConfig.baseUrl}). Check internet & retry.';
         });
       }
     }
@@ -104,7 +104,7 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
 
   Future<List<Map<String, dynamic>>> _fetchEditorPortfolio(String editorName) async {
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/${Uri.encodeComponent(editorName)}'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
@@ -753,64 +753,143 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FA),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.embeddedInTab,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
-        ),
-        leading: widget.embeddedInTab
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-                onPressed: () => Navigator.pop(context),
+      body: Column(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-        titleSpacing: widget.embeddedInTab ? 16 : 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Online Editors Live',
-              style: TextStyle(color: Color(0xFF0F172A), fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    subtitleText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF15803D),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFEA580C).withValues(alpha: 0.26),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Sort & Filter',
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF0F172A)),
-            onPressed: _openSortSheet,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        if (!widget.embeddedInTab) ...[
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Online Editors Live',
+                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -0.2),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.94),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(color: Color(0xFF16A34A), shape: BoxShape.circle),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        subtitleText,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFF15803D),
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: IconButton(
+                            tooltip: 'Sort & Filter',
+                            icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
+                            onPressed: _openSortSheet,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3)),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search_rounded, size: 20, color: Color(0xFFEA580C)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (val) => setState(() => _searchQuery = val),
+                              style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
+                              decoration: const InputDecoration(
+                                hintText: 'Search by editor name, skill, or tool...',
+                                hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                          if (_searchQuery.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ],
-      ),
-      body: Column(
-        children: [
           if (widget.expiredBannerText != null && widget.expiredBannerText!.trim().isNotEmpty)
             Container(
               width: double.infinity,
@@ -853,62 +932,19 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                 ],
               ),
             ),
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(
-              children: [
-                Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (val) => setState(() => _searchQuery = val),
-                          style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
-                          decoration: const InputDecoration(
-                            hintText: 'Search by editor name, skill, or tool...',
-                            hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                      ),
-                      if (_searchQuery.isNotEmpty)
-                        GestureDetector(
-                          onTap: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip('All'),
-                      _buildFilterChip('Online Now'),
-                      _buildFilterChip('Top Rated'),
-                      _buildFilterChip('Fast Delivery'),
-                      _buildFilterChip('Reels & Hooks'),
-                    ],
-                  ),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildFilterChip('All'),
+                  _buildFilterChip('Online Now'),
+                  _buildFilterChip('Top Rated'),
+                  _buildFilterChip('Fast Delivery'),
+                  _buildFilterChip('Reels & Hooks'),
+                ],
+              ),
             ),
           ),
           Expanded(

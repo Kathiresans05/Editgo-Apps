@@ -121,7 +121,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       if (mounted && !silent) {
         setState(() {
           _isLoading = false;
-          _error = 'Cannot connect to backend (http://localhost:8080).';
+          _error = 'Cannot connect to backend (${ApiConfig.baseUrl}).';
         });
       }
     }

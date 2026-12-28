@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'order_chat_screen.dart';
 import 'wallet_payouts_screen.dart';
 import 'timecode_revision_dialog.dart';
@@ -271,7 +270,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       _isOnDuty = false;
     }
     try {
-      await http
+      await AuthHttp
           .put(
             Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
             headers: {'Content-Type': 'application/json'},
@@ -284,7 +283,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   Future<void> _sendHeartbeat() async {
     if (!_isOnDuty) return;
     try {
-      await http
+      await AuthHttp
           .put(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/heartbeat'))
           .timeout(const Duration(seconds: 30));
     } catch (_) {}
@@ -410,21 +409,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   Future<void> _fetchAllData() async {
     try {
       final encodedName = Uri.encodeComponent(widget.editorName);
-      final editorRes = await http
+      final editorRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$encodedName'))
           .timeout(const Duration(seconds: 30));
-      final allRes = await http
+      final allRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders'))
           .timeout(const Duration(seconds: 30));
-      final profileRes = await http
+      final profileRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$encodedName'))
           .timeout(const Duration(seconds: 30));
-      final payoutsRes = await http
+      final payoutsRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/payouts/editor/$encodedName'))
           .timeout(const Duration(seconds: 30));
       Map<String, dynamic>? editorWalletData;
       try {
-        final wRes = await http
+        final wRes = await AuthHttp
             .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/editor/$encodedName'))
             .timeout(const Duration(seconds: 30));
         if (wRes.statusCode == 200) {
@@ -456,7 +455,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           final ordNo = (ao['orderNumber'] ?? '').toString();
           if (ordNo.isEmpty) continue;
           try {
-            final rRes = await http
+            final rRes = await AuthHttp
                 .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNo/sync-room'))
                 .timeout(const Duration(seconds: 30));
             if (rRes.statusCode == 200) {
@@ -544,7 +543,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _backendError = 'Cannot connect to backend (localhost:8080). Ensure server is running.';
+          _backendError = 'Cannot connect to backend (${ApiConfig.baseUrl}). Check internet connection.';
         });
       }
     }

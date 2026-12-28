@@ -246,7 +246,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
   Future<void> _fetchLiveChat() async {
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/messages'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {

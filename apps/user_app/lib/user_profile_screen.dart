@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
 import 'auth_screen.dart';
 import 'my_orders_screen.dart';
 import 'online_editors_screen.dart';
@@ -86,7 +85,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       double spent = 0.0;
 
       if (email.isNotEmpty) {
-        final ordersRes = await http
+        final ordersRes = await AuthHttp
             .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/customer/${Uri.encodeComponent(email)}'))
             .timeout(const Duration(seconds: 30));
         if (ordersRes.statusCode == 200) {
@@ -130,7 +129,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       List<Map<String, dynamic>> walletTxns = _walletTransactions;
       if (email.isNotEmpty) {
         try {
-          final wRes = await http
+          final wRes = await AuthHttp
               .get(Uri.parse('${ApiConfig.baseUrl}/api/wallet/user/${Uri.encodeComponent(email)}'))
               .timeout(const Duration(seconds: 30));
           if (wRes.statusCode == 200) {
@@ -165,7 +164,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _error = 'Cannot fetch profile from backend (localhost:8080).';
+          _error = 'Cannot fetch profile from backend (${ApiConfig.baseUrl}).';
         });
       }
     }

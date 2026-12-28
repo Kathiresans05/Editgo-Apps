@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
 import 'download/download_helper.dart';
 import 'live_sync_review_room_screen.dart';
 import 'order_chat_screen.dart';
@@ -91,7 +90,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     final ordNum = _orderNumber;
     if (ordNum.isEmpty) return;
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$ordNum'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {

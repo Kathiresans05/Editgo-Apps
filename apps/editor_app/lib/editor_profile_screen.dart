@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'session/session_storage.dart';
 import 'editor_auth_screen.dart';
 import 'editor_analytics_screen.dart';
@@ -83,7 +82,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
         }
       }
 
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
           .timeout(const Duration(seconds: 30));
 
@@ -125,7 +124,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _error = 'Cannot connect to backend (localhost:8080).';
+          _error = 'Cannot connect to backend (${ApiConfig.baseUrl}).';
         });
       }
     }
@@ -251,7 +250,7 @@ class _EditorProfileScreenState extends State<EditorProfileScreen> {
 
   Future<void> _logout() async {
     try {
-      await http
+      await AuthHttp
           .put(
             Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}/duty'),
             headers: {'Content-Type': 'application/json'},

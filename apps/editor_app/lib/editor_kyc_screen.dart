@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'editor_auth_screen.dart';
 import 'player/video_player_widget.dart';
 import 'session/session_storage.dart';
@@ -73,7 +72,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
       });
     }
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/${Uri.encodeComponent(widget.editorName)}'))
           .timeout(const Duration(seconds: 30));
       if (!mounted) return;
@@ -106,7 +105,7 @@ class _EditorKycScreenState extends State<EditorKycScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _loadError = 'Cannot connect to backend (localhost:8080).';
+          _loadError = 'Cannot connect to backend (${ApiConfig.baseUrl}).';
         });
       }
     }

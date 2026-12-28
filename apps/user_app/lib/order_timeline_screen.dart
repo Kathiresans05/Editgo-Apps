@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'draft_review_screen.dart';
 import 'live_sync_review_room_screen.dart';
 import 'online_editors_screen.dart';
@@ -195,7 +194,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
 
     if (!silent && mounted) setState(() => _isRefreshing = true);
     try {
-      final res = await http
+      final res = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum'))
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
@@ -204,7 +203,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         String liveReqRole = _liveRequestedByRole;
         String liveReqName = _liveRequestedByName;
         try {
-          final roomRes = await http
+          final roomRes = await AuthHttp
               .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/sync-room'))
               .timeout(const Duration(seconds: 30));
           if (roomRes.statusCode == 200) {
@@ -492,7 +491,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
 
     setState(() => _isCancelling = true);
     try {
-      final res = await http
+      final res = await AuthHttp
           .post(Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/cancel'))
           .timeout(const Duration(seconds: 30));
       if (!mounted) return;
@@ -526,7 +525,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
 
     setState(() => _isReassigning = true);
     try {
-      final res = await http
+      final res = await AuthHttp
           .post(
             Uri.parse('${ApiConfig.baseUrl}/api/orders/$orderNum/reassign'),
             headers: {'Content-Type': 'application/json'},

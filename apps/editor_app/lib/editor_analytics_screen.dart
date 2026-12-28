@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'config/api_config.dart';
+import 'services/auth_http.dart';
 
 class EditorAnalyticsScreen extends StatefulWidget {
   final String editorName;
@@ -41,10 +41,10 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
     }
     try {
       final enc = Uri.encodeComponent(widget.editorName);
-      final ordersRes = await http
+      final ordersRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/orders/editor/$enc'))
           .timeout(const Duration(seconds: 30));
-      final profileRes = await http
+      final profileRes = await AuthHttp
           .get(Uri.parse('${ApiConfig.baseUrl}/api/editors/name/$enc'))
           .timeout(const Duration(seconds: 30));
 
@@ -83,7 +83,7 @@ class _EditorAnalyticsScreenState extends State<EditorAnalyticsScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Cannot connect to backend (localhost:8080)';
+          _errorMessage = 'Cannot connect to backend (${ApiConfig.baseUrl})';
         });
       }
     }

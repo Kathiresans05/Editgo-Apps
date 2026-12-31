@@ -7,6 +7,7 @@ import 'session/admin_session.dart';
 import 'upload/image_upload_helper.dart';
 import 'player/video_player_widget.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -27,6 +28,29 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedIndex = 0;
+  final TabHistoryController _tabHistory = TabHistoryController(homeTab: 0);
+
+  void _switchTab(int index) {
+    if (!mounted) return;
+    setState(() {
+      _tabHistory.pushTab(index);
+      _selectedIndex = index;
+    });
+  }
+
+  void _handleAdminBack() {
+    AppNavigation.handleRootBack(
+      context,
+      appTitle: 'EditGo Admin',
+      tryPopNested: () {
+        if (_tabHistory.canPop) {
+          setState(() => _selectedIndex = _tabHistory.pop());
+          return true;
+        }
+        return false;
+      },
+    );
+  }
   bool _isLoading = true;
   String? _error;
   late String _adminName;
@@ -851,7 +875,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 820;
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _handleAdminBack();
+          },
+          child: Scaffold(
           backgroundColor: const Color(0xFFF3F4F6),
           appBar: AppBar(
             backgroundColor: const Color(0xFF1B4D3E),
@@ -922,7 +952,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ),
                       ),
                     Expanded(
-                      child: Column(
+                      child: EdgeSwipeBackScope(
+                        enabled: true,
+                        onSwipeBack: _handleAdminBack,
+                        child: Column(
                         children: [
                           if (_error != null)
                             Container(
@@ -955,13 +988,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ],
                       ),
                     ),
+                    ),
                   ],
                 ),
           bottomNavigationBar: isDesktop
               ? null
               : BottomNavigationBar(
                   currentIndex: _selectedIndex,
-                  onTap: (i) => setState(() => _selectedIndex = i),
+                  onTap: _switchTab,
                   type: BottomNavigationBarType.fixed,
                   selectedItemColor: const Color(0xFF1B4D3E),
                   unselectedItemColor: const Color(0xFF6B7280),
@@ -977,6 +1011,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profile'),
                   ],
                 ),
+        ),
         );
       },
     );
@@ -987,7 +1022,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       child: InkWell(
-        onTap: () => setState(() => _selectedIndex = idx),
+        onTap: () => _switchTab(idx),
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),

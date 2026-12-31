@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'main.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -257,7 +258,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          AppNavigation.handleRootBack(context, appTitle: 'EditGo');
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F2EA),
       body: SafeArea(
         child: Center(
@@ -469,6 +477,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'session/admin_session.dart';
 import 'admin_dashboard_screen.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 
 class AdminAuthScreen extends StatefulWidget {
   const AdminAuthScreen({super.key});
@@ -106,7 +107,14 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          AppNavigation.handleRootBack(context, appTitle: 'EditGo Admin');
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       body: Center(
         child: SingleChildScrollView(
@@ -226,6 +234,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

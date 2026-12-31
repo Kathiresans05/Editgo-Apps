@@ -12,6 +12,7 @@ import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'services/audio_voice_service.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class RapidStudioScreen extends StatefulWidget {
@@ -1751,18 +1752,17 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
                 _selectedEditor = _onlineEditors[0];
               }
             });
-            Navigator.push(
+            AppNavigation.pushUnique(
               context,
-              MaterialPageRoute(
-                builder: (context) => OnlineEditorsScreen(
-                  categoryName: widget.categoryName,
-                  onSelectEditor: (editor) {
-                    setState(() {
-                      _selectedEditor = editor;
-                      _assignmentMode = 'CUSTOMER_CHOSEN';
-                    });
-                  },
-                ),
+              routeName: 'editors-dir/${widget.categoryName}',
+              builder: (context) => OnlineEditorsScreen(
+                categoryName: widget.categoryName,
+                onSelectEditor: (editor) {
+                  setState(() {
+                    _selectedEditor = editor;
+                    _assignmentMode = 'CUSTOMER_CHOSEN';
+                  });
+                },
               ),
             );
           },
@@ -2290,8 +2290,10 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
             _walletBalance = max(0.0, _walletBalance - _finalPrice);
           });
           _showToast('₹$_finalPrice held safely in EditGo Escrow!', icon: Icons.verified_user_rounded);
+          final ordNum = (orderData['orderNumber'] ?? '').toString();
           navigator.push(
             MaterialPageRoute(
+              settings: RouteSettings(name: 'order-timeline/$ordNum'),
               builder: (context) => OrderTimelineScreen(orderData: orderData),
             ),
           );

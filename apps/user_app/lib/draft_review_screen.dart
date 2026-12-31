@@ -8,6 +8,7 @@ import 'order_chat_screen.dart';
 import 'player/video_player_controller.dart';
 import 'player/video_player_widget.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class DraftReviewScreen extends StatefulWidget {
@@ -607,8 +608,8 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () => AppNavigation.popOne(context),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,14 +646,13 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: TextButton.icon(
               onPressed: () {
-                Navigator.push(
+                AppNavigation.pushUnique(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => LiveSyncReviewRoomScreen(
-                      order: _order,
-                      currentRole: 'CLIENT',
-                      currentUserName: _clientName,
-                    ),
+                  routeName: 'watch-party/$_orderNumber',
+                  builder: (context) => LiveSyncReviewRoomScreen(
+                    order: _order,
+                    currentRole: 'CLIENT',
+                    currentUserName: _clientName,
                   ),
                 ).then((_) => _refreshLatestOrder());
               },
@@ -669,13 +669,12 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
             icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
             tooltip: 'Chat with Editor',
             onPressed: () {
-              Navigator.push(
+              AppNavigation.pushUnique(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => OrderChatScreen(
-                    orderNumber: _orderNumber,
-                    editorName: _editorName,
-                  ),
+                routeName: 'order-chat/$_orderNumber',
+                builder: (context) => OrderChatScreen(
+                  orderNumber: _orderNumber,
+                  editorName: _editorName,
                 ),
               );
             },

@@ -5,6 +5,7 @@ import 'editor_auth_screen.dart';
 import 'editor_dashboard_screen.dart';
 import 'session/session_storage.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 void main() {
@@ -24,9 +25,12 @@ class EditGoPartnerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'EditGo Partner',
+      navigatorKey: AppNavigation.navigatorKey,
+      navigatorObservers: [AppNavigation.routeObserver],
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFEFE7DC),
+        pageTransitionsTheme: AppNavigation.pageTransitionsTheme,
         appBarTheme: const AppBarTheme(
           systemOverlayStyle: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,

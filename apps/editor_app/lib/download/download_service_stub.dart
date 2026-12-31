@@ -1,4 +1,4 @@
-﻿import 'download_types.dart';
+import 'download_types.dart';
 
 abstract class DownloadServiceImpl {
   Future<String?> downloadUrl(String url, String filename);

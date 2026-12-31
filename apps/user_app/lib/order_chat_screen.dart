@@ -5,6 +5,7 @@ import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'live_sync_review_room_screen.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class OrderChatScreen extends StatefulWidget {
@@ -113,14 +114,13 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200 && mounted) {
         final ord = Map<String, dynamic>.from(jsonDecode(res.body));
-        Navigator.push(
+        AppNavigation.pushUnique(
           context,
-          MaterialPageRoute(
-            builder: (_) => LiveSyncReviewRoomScreen(
-              order: ord,
-              currentRole: 'CLIENT',
-              currentUserName: _senderName,
-            ),
+          routeName: 'watch-party/${widget.orderNumber}',
+          builder: (_) => LiveSyncReviewRoomScreen(
+            order: ord,
+            currentRole: 'CLIENT',
+            currentUserName: _senderName,
           ),
         );
       }

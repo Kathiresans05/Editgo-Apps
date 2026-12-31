@@ -4,6 +4,7 @@ import 'admin_auth_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'session/admin_session.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 void main() {
@@ -17,8 +18,11 @@ class EditGoAdminApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'EditGo Admin Portal',
+      navigatorKey: AppNavigation.navigatorKey,
+      navigatorObservers: [AppNavigation.routeObserver],
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B4D3E)),
+        pageTransitionsTheme: AppNavigation.pageTransitionsTheme,
         useMaterial3: true,
       ),
       home: const AdminAuthGate(),

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'session/session_storage.dart';
 import 'editor_dashboard_screen.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class EditorAuthScreen extends StatefulWidget {
@@ -276,7 +277,14 @@ class _EditorAuthScreenState extends State<EditorAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          AppNavigation.handleRootBack(context, appTitle: 'EditGo Partner');
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F1EC),
       body: SafeArea(
         child: Center(
@@ -485,6 +493,7 @@ class _EditorAuthScreenState extends State<EditorAuthScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

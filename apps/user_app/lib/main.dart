@@ -12,6 +12,7 @@ import 'order_timeline_screen.dart';
 import 'rapid_studio_screen.dart';
 import 'user_profile_screen.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 void main() {
@@ -31,9 +32,12 @@ class EditGoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'EditGo Studio',
+      navigatorKey: AppNavigation.navigatorKey,
+      navigatorObservers: [AppNavigation.routeObserver],
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFF6F2EA),
+        pageTransitionsTheme: AppNavigation.pageTransitionsTheme,
         appBarTheme: const AppBarTheme(
           systemOverlayStyle: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
@@ -168,6 +172,33 @@ class _HomePageState extends State<HomePage> {
   String? _backendError;
   int _navIndex = 0;
   int _tabRefreshTick = 0;
+  final TabHistoryController _tabHistory = TabHistoryController(homeTab: 0);
+
+  void _switchTab(int index) {
+    if (!mounted) return;
+    setState(() {
+      if (index == 2 || index == 4) _tabRefreshTick++;
+      _tabHistory.pushTab(index);
+      _navIndex = index;
+    });
+    if (index == 0) _loadAllHomeData();
+    if (index == 1) _fetchServices();
+  }
+
+  void _handleHomeBack() {
+    AppNavigation.handleRootBack(
+      context,
+      appTitle: 'EditGo',
+      tryPopNested: () {
+        if (_tabHistory.canPop) {
+          final prevTab = _tabHistory.pop();
+          setState(() => _navIndex = prevTab);
+          return true;
+        }
+        return false;
+      },
+    );
+  }
 
   IconData _serviceIcon(String? name) {
     switch (name) {
@@ -378,32 +409,30 @@ class _HomePageState extends State<HomePage> {
     final resolvedMax = maxPrice ?? ((matchedSvc?['maxPrice'] ?? (resolvedMin + 40)) as num).toInt();
     final resolvedMaxSec = maxDurationSeconds ?? ((matchedSvc?['maxDurationSeconds'] ?? 180) as num).toInt();
 
-    Navigator.push(
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (_) => RapidStudioScreen(
-          categoryName: category,
-          basePrice: resolvedMin,
-          minPrice: resolvedMin,
-          maxPrice: resolvedMax,
-          maxDurationSeconds: resolvedMaxSec,
-          initialEditor: editor,
-          initialPromoCode: promoCode,
-        ),
+      routeName: 'rapid-studio/$category',
+      builder: (_) => RapidStudioScreen(
+        categoryName: category,
+        basePrice: resolvedMin,
+        minPrice: resolvedMin,
+        maxPrice: resolvedMax,
+        maxDurationSeconds: resolvedMaxSec,
+        initialEditor: editor,
+        initialPromoCode: promoCode,
       ),
     ).then((_) => _loadAllHomeData());
   }
 
   void _openEditorsDirectory([String category = 'Insta Reels']) {
-    Navigator.push(
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (_) => OnlineEditorsScreen(
-          categoryName: category,
-          onSelectEditor: (e) {
-            _openRapidStudio(category: category, price: 79, editor: e);
-          },
-        ),
+      routeName: 'editors-dir/$category',
+      builder: (_) => OnlineEditorsScreen(
+        categoryName: category,
+        onSelectEditor: (e) {
+          _openRapidStudio(category: category, price: 79, editor: e);
+        },
       ),
     ).then((_) => _loadAllHomeData());
   }
@@ -430,7 +459,13 @@ class _HomePageState extends State<HomePage> {
 
     final stackIndex = _navIndex.clamp(0, 4);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleHomeBack();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
@@ -501,10 +536,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: () => setState(() {
-                      _tabRefreshTick++;
-                      _navIndex = 4;
-                    }),
+                    onTap: () => _switchTab(4),
                     child: Container(
                       padding: const EdgeInsets.all(1.5),
                       decoration: BoxDecoration(
@@ -528,7 +560,10 @@ class _HomePageState extends State<HomePage> {
         ),
       )
           : null,
-      body: IndexedStack(
+      body: EdgeSwipeBackScope(
+        enabled: true,
+        onSwipeBack: _handleHomeBack,
+        child: IndexedStack(
         index: stackIndex,
         children: [
           RefreshIndicator(
@@ -612,7 +647,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       const Text('Pick Your Edit Style', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _ink)),
                       TextButton(
-                        onPressed: () => setState(() => _navIndex = 1),
+                        onPressed: () => _switchTab(1),
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           minimumSize: Size.zero,
@@ -677,7 +712,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       const Text('Verified Editors Live', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _ink)),
                       TextButton(
-                        onPressed: () => setState(() => _navIndex = 3),
+                        onPressed: () => _switchTab(3),
                         child: const Text('View All →', style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
                       ),
                     ],
@@ -784,7 +819,7 @@ class _HomePageState extends State<HomePage> {
                                     subColor: const Color(0xFFFFE4E6),
                                     badgeBg: Colors.white,
                                     iconColor: const Color(0xFFE11D48),
-                                    onTap: () => setState(() => _navIndex = 2),
+                                    onTap: () => _switchTab(2),
                                   ),
                                   const SizedBox(width: 6),
                                   _stepItem(
@@ -797,10 +832,7 @@ class _HomePageState extends State<HomePage> {
                                     subColor: const Color(0xFFD1FAE5),
                                     badgeBg: Colors.white,
                                     iconColor: const Color(0xFF059669),
-                                    onTap: () => setState(() {
-                                      _tabRefreshTick++;
-                                      _navIndex = 2;
-                                    }),
+                                    onTap: () => _switchTab(2),
                                   ),
                                 ],
                               ),
@@ -911,12 +943,10 @@ class _HomePageState extends State<HomePage> {
           UserProfileScreen(
             key: ValueKey('profile-$_tabRefreshTick'),
             embeddedInTab: true,
-            onSwitchTab: (idx) => setState(() {
-              _tabRefreshTick++;
-              _navIndex = idx;
-            }),
+            onSwitchTab: _switchTab,
           ),
         ],
+      ),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -934,14 +964,7 @@ class _HomePageState extends State<HomePage> {
           selectedFontSize: 11,
           unselectedFontSize: 10.5,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800),
-          onTap: (index) {
-            setState(() {
-              if (index == 2 || index == 4) _tabRefreshTick++;
-              _navIndex = index;
-            });
-            if (index == 0) _loadAllHomeData();
-            if (index == 1) _fetchServices();
-          },
+          onTap: _switchTab,
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
             BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: 'Categories'),
@@ -951,6 +974,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+    ),
     ),
     );
   }
@@ -1013,14 +1037,13 @@ class _HomePageState extends State<HomePage> {
                 } catch (_) {}
               }
               if (!mounted) return;
-              Navigator.push(
+              AppNavigation.pushUnique(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => LiveSyncReviewRoomScreen(
-                    order: ord,
-                    currentRole: 'CLIENT',
-                    currentUserName: _userName.isNotEmpty ? _userName : 'Client',
-                  ),
+                routeName: 'watch-party/$ordNum',
+                builder: (_) => LiveSyncReviewRoomScreen(
+                  order: ord,
+                  currentRole: 'CLIENT',
+                  currentUserName: _userName.isNotEmpty ? _userName : 'Client',
                 ),
               ).then((_) => _loadAllHomeData());
             },
@@ -1049,9 +1072,17 @@ class _HomePageState extends State<HomePage> {
       borderRadius: BorderRadius.circular(18),
       onTap: () {
         if (isDraftReady) {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => DraftReviewScreen(orderData: ord))).then((_) => _loadAllHomeData());
+          AppNavigation.pushUnique(
+            context,
+            routeName: 'draft-review/$ordNum',
+            builder: (_) => DraftReviewScreen(orderData: ord),
+          ).then((_) => _loadAllHomeData());
         } else {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => OrderTimelineScreen(orderData: ord))).then((_) => _loadAllHomeData());
+          AppNavigation.pushUnique(
+            context,
+            routeName: 'order-timeline/$ordNum',
+            builder: (_) => OrderTimelineScreen(orderData: ord),
+          ).then((_) => _loadAllHomeData());
         }
       },
       child: Container(

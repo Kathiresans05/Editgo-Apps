@@ -19,6 +19,7 @@ import 'upload/web_upload_helper.dart';
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class EditorDashboardScreen extends StatefulWidget {
@@ -51,6 +52,33 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   String? _playingVoiceOrderNum;
   int _selectedNavTab = 0; // 0 = Home, 1 = Orders Hub, 2 = Live Room
+  final TabHistoryController _tabHistory = TabHistoryController(homeTab: 0);
+
+  void _switchNavTab(int tabIndex) {
+    if (!mounted) return;
+    setState(() {
+      _tabHistory.pushTab(tabIndex);
+      _selectedNavTab = tabIndex;
+    });
+  }
+
+  void _handleDashboardBack() {
+    if (_scaffoldKey.currentState?.isEndDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
+    AppNavigation.handleRootBack(
+      context,
+      appTitle: 'EditGo Partner',
+      tryPopNested: () {
+        if (_tabHistory.canPop) {
+          setState(() => _selectedNavTab = _tabHistory.pop());
+          return true;
+        }
+        return false;
+      },
+    );
+  }
 
   late TabController _tabController;
 
@@ -124,51 +152,51 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   }
 
   void _openWalletPayouts(double totalEarnings, List<Map<String, dynamic>> completedOrders) {
-    setState(() => _selectedNavTab = 3);
+    _switchNavTab(3);
   }
 
   
   void _openLiveSyncRoom(Map<String, dynamic> order) {
-    Navigator.push(
+    final ordNum = (order['orderNumber'] ?? '').toString();
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (_) => LiveSyncReviewRoomScreen(
-          order: order,
-          currentRole: 'EDITOR',
-          currentUserName: widget.editorName,
-        ),
+      routeName: 'live-sync/$ordNum',
+      builder: (_) => LiveSyncReviewRoomScreen(
+        order: order,
+        currentRole: 'EDITOR',
+        currentUserName: widget.editorName,
       ),
     );
   }
 
   void _openBeforeAfterDiff(Map<String, dynamic> order) {
-    Navigator.push(
+    final ordNum = (order['orderNumber'] ?? '').toString();
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(builder: (_) => BeforeAfterPlayerScreen(order: order)),
+      routeName: 'before-after/$ordNum',
+      builder: (_) => BeforeAfterPlayerScreen(order: order),
     );
   }
 
   void _openAnalyticsScreen(double totalEarnings) {
-    Navigator.push(
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditorAnalyticsScreen(
-          editorName: widget.editorName,
-          currentEarnings: totalEarnings,
-        ),
+      routeName: 'editor-analytics',
+      builder: (_) => EditorAnalyticsScreen(
+        editorName: widget.editorName,
+        currentEarnings: totalEarnings,
       ),
     );
   }
 
   void _openTierPerksScreen() {
-    Navigator.push(
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (_) => CreatorTierPerksScreen(
-          editorName: widget.editorName,
-          currentTier: _editorProfile?['badge'] ?? 'PRO',
-          rating: (_editorProfile?['rating'] is num) ? (_editorProfile!['rating'] as num).toDouble() : 4.95,
-        ),
+      routeName: 'editor-tier-perks',
+      builder: (_) => CreatorTierPerksScreen(
+        editorName: widget.editorName,
+        currentTier: _editorProfile?['badge'] ?? 'PRO',
+        rating: (_editorProfile?['rating'] is num) ? (_editorProfile!['rating'] as num).toDouble() : 4.95,
       ),
     );
   }
@@ -1986,7 +2014,13 @@ Status: ${order['status'] ?? ''}
     final rawPhoto = (_editorProfile?['profilePhotoUrl'] ?? _editorProfile?['avatar'] ?? '').toString().trim();
     final photoUrl = rawPhoto.isEmpty ? null : (rawPhoto.startsWith('http') ? rawPhoto : '${ApiConfig.baseUrl}$rawPhoto');
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleDashboardBack();
+      },
+      child: Scaffold(
       key: _scaffoldKey,
       endDrawer: NotificationDrawerWidget(
         notifications: _notifications,
@@ -2161,7 +2195,10 @@ Status: ${order['status'] ?? ''}
           ),
         ),
       ),
-      body: Stack(
+      body: EdgeSwipeBackScope(
+        enabled: true,
+        onSwipeBack: _handleDashboardBack,
+        child: Stack(
         children: [
           Center(
             child: ConstrainedBox(
@@ -2192,41 +2229,42 @@ Status: ${order['status'] ?? ''}
                     ),
 
                   Expanded(
-                    child: _selectedNavTab == 0
-                        ? _buildDashboardHomeOverview(
-                            totalEarnings: totalEarnings,
-                            grossEarnings: grossEarnings,
-                            inProgressOrders: inProgressOrders,
-                            reviewOrders: reviewOrders,
-                            completedOrders: completedOrders,
-                            badge: badge.toString(),
-                          )
-                        : _selectedNavTab == 1
-                            ? _buildOrdersHubView(
-                                inProgressOrders: inProgressOrders,
-                                reviewOrders: reviewOrders,
-                                completedOrders: completedOrders,
-                              )
-                            : _selectedNavTab == 2
-                                ? _buildLiveRoomHubView(
-                                    inProgressOrders: inProgressOrders,
-                                    reviewOrders: reviewOrders,
-                                  )
-                                : _selectedNavTab == 3
-                                    ? WalletPayoutsScreen(
-                                        editorName: widget.editorName,
-                                        initialBalance: totalEarnings,
-                                        completedOrders: completedOrders,
-                                        pendingOrders: [...inProgressOrders, ...reviewOrders],
-                                        embedded: true,
-                                        onBalanceChanged: _fetchAllData,
-                                      )
-                                    : EditorProfileScreen(
-                                        editorName: widget.editorName,
-                                        editorEmail: widget.editorEmail,
-                                        embedded: true,
-                                        onProfileUpdated: _fetchAllData,
-                                      ),
+                    child: IndexedStack(
+                      index: _selectedNavTab.clamp(0, 4),
+                      children: [
+                        _buildDashboardHomeOverview(
+                          totalEarnings: totalEarnings,
+                          grossEarnings: grossEarnings,
+                          inProgressOrders: inProgressOrders,
+                          reviewOrders: reviewOrders,
+                          completedOrders: completedOrders,
+                          badge: badge.toString(),
+                        ),
+                        _buildOrdersHubView(
+                          inProgressOrders: inProgressOrders,
+                          reviewOrders: reviewOrders,
+                          completedOrders: completedOrders,
+                        ),
+                        _buildLiveRoomHubView(
+                          inProgressOrders: inProgressOrders,
+                          reviewOrders: reviewOrders,
+                        ),
+                        WalletPayoutsScreen(
+                          editorName: widget.editorName,
+                          initialBalance: totalEarnings,
+                          completedOrders: completedOrders,
+                          pendingOrders: [...inProgressOrders, ...reviewOrders],
+                          embedded: true,
+                          onBalanceChanged: _fetchAllData,
+                        ),
+                        EditorProfileScreen(
+                          editorName: widget.editorName,
+                          editorEmail: widget.editorEmail,
+                          embedded: true,
+                          onProfileUpdated: _fetchAllData,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -2234,6 +2272,7 @@ Status: ${order['status'] ?? ''}
           ),
           if (_incomingAlert != null) _buildIncomingAlertBanner(),
         ],
+      ),
       ),
       // Mobile-First 5-Tab Bottom Navigation Bar
       bottomNavigationBar: Container(
@@ -2251,7 +2290,7 @@ Status: ${order['status'] ?? ''}
                     Icons.space_dashboard_rounded,
                     'Home',
                     _selectedNavTab == 0,
-                    () => setState(() => _selectedNavTab = 0),
+                    () => _switchNavTab(0),
                   ),
                 ),
                 Expanded(
@@ -2259,7 +2298,7 @@ Status: ${order['status'] ?? ''}
                     Icons.receipt_long_rounded,
                     'Orders',
                     _selectedNavTab == 1,
-                    () => setState(() => _selectedNavTab = 1),
+                    () => _switchNavTab(1),
                     badgeCount: inProgressOrders.length + _marketplaceQueue.length + reviewOrders.length,
                   ),
                 ),
@@ -2268,7 +2307,7 @@ Status: ${order['status'] ?? ''}
                     Icons.podcasts_rounded,
                     'Live Room',
                     _selectedNavTab == 2,
-                    () => setState(() => _selectedNavTab = 2),
+                    () => _switchNavTab(2),
                     hasLiveDot: _liveRoomStates.values.any(
                       (s) => s['liveStreamStatus'] == 'LIVE' || (s['liveStreamStatus'] == 'REQUESTED' && s['requestedByRole'] == 'CLIENT'),
                     ),
@@ -2279,7 +2318,7 @@ Status: ${order['status'] ?? ''}
                     Icons.account_balance_wallet_rounded,
                     'Earnings',
                     _selectedNavTab == 3,
-                    () => setState(() => _selectedNavTab = 3),
+                    () => _switchNavTab(3),
                   ),
                 ),
                 Expanded(
@@ -2287,7 +2326,7 @@ Status: ${order['status'] ?? ''}
                     Icons.person_outline_rounded,
                     'Profile',
                     _selectedNavTab == 4,
-                    () => setState(() => _selectedNavTab = 4),
+                    () => _switchNavTab(4),
                   ),
                 ),
               ],
@@ -2295,6 +2334,7 @@ Status: ${order['status'] ?? ''}
           ),
         ),
       ),
+    ),
     );
   }
 

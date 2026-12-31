@@ -8,6 +8,7 @@ import 'order_chat_screen.dart';
 import 'services/audio_voice_service.dart';
 import 'services/realtime_ws_service.dart';
 import 'config/api_config.dart';
+import 'navigation/app_navigation.dart';
 import 'services/auth_http.dart';
 
 class OrderTimelineScreen extends StatefulWidget {
@@ -594,10 +595,10 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
             ? '$expiredEditor rejected your request — use another Editor ID'
             : '$expiredEditor didn\'t respond in 3 mins — pick another online editor')
         : null;
-    Navigator.push(
+    AppNavigation.pushUnique(
       context,
-      MaterialPageRoute(
-        builder: (routeCtx) => OnlineEditorsScreen(
+      routeName: 'editors-dir/$category',
+      builder: (routeCtx) => OnlineEditorsScreen(
           categoryName: category,
           expiredBannerText: banner,
           onSelectEditor: (editor) {
@@ -615,7 +616,6 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
             _cancelOrder();
           },
         ),
-      ),
     );
   }
 
@@ -1183,14 +1183,13 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         } catch (_) {}
       }
       if (!mounted) return;
-      Navigator.push(
+      AppNavigation.pushUnique(
         context,
-        MaterialPageRoute(
-          builder: (_) => LiveSyncReviewRoomScreen(
-            order: _order,
-            currentRole: 'CLIENT',
-            currentUserName: customerName,
-          ),
+        routeName: 'watch-party/$orderNum',
+        builder: (_) => LiveSyncReviewRoomScreen(
+          order: _order,
+          currentRole: 'CLIENT',
+          currentUserName: customerName,
         ),
       ).then((_) => _refreshOrderFromBackend(silent: true));
     }
@@ -1438,9 +1437,10 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
           if (!_isCompleted && !_isCancelled)
             OutlinedButton.icon(
               onPressed: () {
-                Navigator.push(
+                AppNavigation.pushUnique(
                   context,
-                  MaterialPageRoute(builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName)),
+                  routeName: 'order-chat/$orderNum',
+                  builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName),
                 );
               },
               icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15, color: _coral),
@@ -1585,23 +1585,23 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       primaryLabel = _isCompleted ? 'View & Download' : 'Review Draft';
       primaryIcon = Icons.rate_review_rounded;
       onPrimaryTap = () {
-        Navigator.push(
+        AppNavigation.pushUnique(
           context,
-          MaterialPageRoute(builder: (_) => DraftReviewScreen(orderData: _order)),
+          routeName: 'draft-review/$orderNum',
+          builder: (_) => DraftReviewScreen(orderData: _order),
         ).then((_) => _refreshOrderFromBackend(silent: true));
       };
     } else if (watchPartyReady && !_isCancelled) {
       primaryLabel = 'Open Watch Party';
       primaryIcon = Icons.podcasts_rounded;
       onPrimaryTap = () {
-        Navigator.push(
+        AppNavigation.pushUnique(
           context,
-          MaterialPageRoute(
-            builder: (_) => LiveSyncReviewRoomScreen(
-              order: _order,
-              currentRole: 'CLIENT',
-              currentUserName: customerName,
-            ),
+          routeName: 'watch-party/$orderNum',
+          builder: (_) => LiveSyncReviewRoomScreen(
+            order: _order,
+            currentRole: 'CLIENT',
+            currentUserName: customerName,
           ),
         ).then((_) => _refreshOrderFromBackend(silent: true));
       };
@@ -1609,9 +1609,10 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       primaryLabel = 'Message $editorName';
       primaryIcon = Icons.chat_bubble_outline_rounded;
       onPrimaryTap = () {
-        Navigator.push(
+        AppNavigation.pushUnique(
           context,
-          MaterialPageRoute(builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName)),
+          routeName: 'order-chat/$orderNum',
+          builder: (_) => OrderChatScreen(orderNumber: orderNum, editorName: editorName),
         );
       };
     } else {

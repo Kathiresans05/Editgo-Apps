@@ -787,7 +787,16 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final orderNum = widget.order['orderNumber'] ?? 'EDG-0400';
     final category = widget.order['categoryName'] ?? 'Instagram Reel';
 
-    return Scaffold(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _videoController.stopAndDispose();
+          _webrtc.dispose();
+          AudioVoiceService.stop();
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F2EA),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
@@ -807,12 +816,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    onPressed: () {
-                      _videoController.stopAndDispose();
-                      _webrtc.dispose();
-                      AudioVoiceService.stop();
-                      Navigator.pop(context);
-                    },
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 4),
                   // Title Area with Zero-Overflow protection
@@ -957,6 +961,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
           );
         },
       ),
+    ),
     );
   }
 

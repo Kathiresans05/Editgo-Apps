@@ -125,11 +125,32 @@ class AppNavigation {
     );
   }
 
+  static bool hasKeyboardFocus(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return true;
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null || focus is FocusScopeNode || !focus.hasFocus) return false;
+    final ctx = focus.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  static bool dismissKeyboardIfOpen(BuildContext context) {
+    if (hasKeyboardFocus(context)) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return true;
+    }
+    return false;
+  }
+
   static Future<void> handleRootBack(
     BuildContext context, {
     bool Function()? tryPopNested,
     String appTitle = 'EditGo Partner',
   }) async {
+    if (dismissKeyboardIfOpen(context)) {
+      return;
+    }
     final nav = Navigator.of(context);
     if (nav.canPop()) {
       await nav.maybePop();

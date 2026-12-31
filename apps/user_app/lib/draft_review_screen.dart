@@ -20,7 +20,7 @@ class DraftReviewScreen extends StatefulWidget {
   State<DraftReviewScreen> createState() => _DraftReviewScreenState();
 }
 
-class _DraftReviewScreenState extends State<DraftReviewScreen> {
+class _DraftReviewScreenState extends State<DraftReviewScreen> with WidgetsBindingObserver {
   static const _canvasBg = Color(0xFFF6F2EA);
   static const _cardBg = Colors.white;
   static const _innerBg = Color(0xFFEFE9DC);
@@ -66,8 +66,16 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
         }
       },
     );
+    WidgetsBinding.instance.addObserver(this);
     _loadClientName();
     _refreshLatestOrder();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _videoController.detach();
+    }
   }
 
   String _formatSec(int sec) {
@@ -104,6 +112,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _videoController.detach();
     _timestampController.dispose();
     _notesController.dispose();
@@ -283,11 +292,15 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                 ),
                 ElevatedButton.icon(
                   onPressed: () async {
+                    if (_isSubmitting) return;
+                    final messenger = ScaffoldMessenger.of(this.context);
                     Navigator.pop(dialogCtx);
                     setState(() => _isSubmitting = true);
                     final reviewText = feedbackController.text.trim().isNotEmpty
                         ? feedbackController.text.trim()
                         : 'Approved final video delivery!';
+                    bool approvedOk = false;
+                    String? errMsg;
                     try {
                       final res = await AuthHttp.post(
                         Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/approve'),
@@ -299,12 +312,25 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                       );
                       if (res.statusCode == 200 && mounted) {
                         _order = Map<String, dynamic>.from(jsonDecode(res.body));
+                        approvedOk = true;
+                      } else {
+                        errMsg = 'Could not approve order (HTTP ${res.statusCode}). Please retry.';
                       }
-                    } catch (_) {}
+                    } catch (e) {
+                      errMsg = AuthHttp.friendlyError(e);
+                    }
 
-                    if (mounted) {
-                      setState(() => _isSubmitting = false);
+                    if (!mounted) return;
+                    setState(() => _isSubmitting = false);
+                    if (approvedOk) {
                       _showSuccessSheet();
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          backgroundColor: const Color(0xFFDC2626),
+                          content: Text(errMsg ?? 'Approval failed. Please try again.'),
+                        ),
+                      );
                     }
                   },
                   icon: const Icon(Icons.download_rounded, color: Colors.white, size: 18),
@@ -521,6 +547,7 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () async {
+                          if (_isSubmitting) return;
                           final notes = _notesController.text.trim();
                           final messenger = ScaffoldMessenger.of(this.context);
                           final navigator = Navigator.of(this.context);
@@ -534,8 +561,10 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                           setState(() => _isSubmitting = true);
 
                           final fullNotes = '[$_selectedCategory] $notes';
+                          bool revisionSent = false;
+                          String? errMsg;
                           try {
-                            await AuthHttp.post(
+                            final res = await AuthHttp.post(
                               Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/revisions'),
                               headers: {'Content-Type': 'application/json'},
                               body: jsonEncode({
@@ -543,20 +572,27 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                                 'revisionNotes': fullNotes,
                               }),
                             );
+                            if (res.statusCode == 200) {
+                              revisionSent = true;
+                              await AuthHttp.post(
+                                Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/messages'),
+                                headers: {'Content-Type': 'application/json'},
+                                body: jsonEncode({
+                                  'senderType': 'CUSTOMER',
+                                  'senderName': _clientName,
+                                  'messageText': 'Revision Requested at ${_timestampController.text.trim()}: $fullNotes',
+                                }),
+                              );
+                            } else {
+                              errMsg = 'Revision limit reached or request failed (HTTP ${res.statusCode}).';
+                            }
+                          } catch (e) {
+                            errMsg = AuthHttp.friendlyError(e);
+                          }
 
-                            await AuthHttp.post(
-                              Uri.parse('${ApiConfig.baseUrl}/api/orders/$_orderNumber/messages'),
-                              headers: {'Content-Type': 'application/json'},
-                              body: jsonEncode({
-                                'senderType': 'CUSTOMER',
-                                'senderName': _clientName,
-                                'messageText': 'Revision Requested at ${_timestampController.text.trim()}: $fullNotes',
-                              }),
-                            );
-                          } catch (_) {}
-
-                          if (mounted) {
-                            setState(() => _isSubmitting = false);
+                          if (!mounted) return;
+                          setState(() => _isSubmitting = false);
+                          if (revisionSent) {
                             messenger.showSnackBar(
                               SnackBar(
                                 backgroundColor: _accent,
@@ -564,6 +600,13 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
                               ),
                             );
                             navigator.pop(false);
+                          } else {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                backgroundColor: const Color(0xFFDC2626),
+                                content: Text(errMsg ?? 'Could not submit revision.'),
+                              ),
+                            );
                           }
                         },
                         style: ElevatedButton.styleFrom(

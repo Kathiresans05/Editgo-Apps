@@ -39,7 +39,7 @@ class RapidStudioScreen extends StatefulWidget {
   State<RapidStudioScreen> createState() => _RapidStudioScreenState();
 }
 
-class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProviderStateMixin {
+class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   bool _isUploading = false;
   bool _isVideoUploaded = false;
   double _uploadProgress = 0.0;
@@ -88,6 +88,82 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   List<Map<String, dynamic>> _onlineEditors = [];
 
   late AnimationController _waveformController;
+  Timer? _draftSaveDebounce;
+
+  String get _draftKey => 'rapid_draft_${widget.categoryName.toLowerCase().replaceAll(' ', '_')}';
+
+  bool get _hasActiveOperation =>
+      _isUploading || _isRefUploading || _isRecordingVoice || _isSubmittingOrder;
+
+  void _scheduleSaveDraft() {
+    _draftSaveDebounce?.cancel();
+    _draftSaveDebounce = Timer(const Duration(milliseconds: 500), _persistDraft);
+  }
+
+  Future<void> _persistDraft() async {
+    try {
+      const storage = FlutterSecureStorage();
+      final payload = jsonEncode({
+        'instructions': _instructionsController.text,
+        'referenceLink': _referenceLinkController.text,
+        'promoCode': _promoController.text,
+        'assignmentMode': _assignmentMode,
+        'uploadedFilename': _uploadedFilename ?? '',
+        'videoDuration': _videoDuration,
+        'finalPrice': _finalPrice,
+        'etaMins': _etaMins,
+        'voiceInstructionUrl': _voiceInstructionUrl ?? '',
+        'voiceDurationSeconds': _voiceDurationSeconds,
+        'refStoredFilename': _refStoredFilename ?? '',
+        'refOriginalName': _refOriginalName ?? '',
+      });
+      await storage.write(key: _draftKey, value: payload);
+    } catch (_) {}
+  }
+
+  Future<void> _restoreSavedDraft() async {
+    try {
+      const storage = FlutterSecureStorage();
+      final raw = await storage.read(key: _draftKey);
+      if (raw == null || raw.isEmpty || !mounted) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      setState(() {
+        final instr = (data['instructions'] ?? '').toString();
+        final refLink = (data['referenceLink'] ?? '').toString();
+        final promo = (data['promoCode'] ?? '').toString();
+        if (instr.isNotEmpty) _instructionsController.text = instr;
+        if (refLink.isNotEmpty) _referenceLinkController.text = refLink;
+        if (promo.isNotEmpty && _promoController.text.isEmpty) _promoController.text = promo;
+        final upName = (data['uploadedFilename'] ?? '').toString();
+        if (upName.isNotEmpty) {
+          _uploadedFilename = upName;
+          _isVideoUploaded = true;
+          _videoDuration = (data['videoDuration'] is num) ? (data['videoDuration'] as num).toInt() : 15;
+          _finalPrice = (data['finalPrice'] is num) ? (data['finalPrice'] as num).toInt() : _minPrice;
+          _etaMins = (data['etaMins'] is num) ? (data['etaMins'] as num).toInt() : 15;
+        }
+        final voiceUrl = (data['voiceInstructionUrl'] ?? '').toString();
+        if (voiceUrl.isNotEmpty) {
+          _voiceInstructionUrl = voiceUrl;
+          _voiceDurationSeconds = (data['voiceDurationSeconds'] is num) ? (data['voiceDurationSeconds'] as num).toInt() : 0;
+        }
+        final refStored = (data['refStoredFilename'] ?? '').toString();
+        if (refStored.isNotEmpty) {
+          _refStoredFilename = refStored;
+          _refOriginalName = (data['refOriginalName'] ?? 'Reference Clip').toString();
+          _isRefUploaded = true;
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _clearSavedDraft() async {
+    _draftSaveDebounce?.cancel();
+    try {
+      const storage = FlutterSecureStorage();
+      await storage.delete(key: _draftKey);
+    } catch (_) {}
+  }
 
   Future<void> _fetchLiveEditors() async {
     try {
@@ -195,10 +271,29 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
       vsync: this,
       duration: const Duration(seconds: 1),
     )..repeat(reverse: true);
+    WidgetsBinding.instance.addObserver(this);
+    _instructionsController.addListener(_scheduleSaveDraft);
+    _referenceLinkController.addListener(_scheduleSaveDraft);
+    _promoController.addListener(_scheduleSaveDraft);
+    _restoreSavedDraft();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      AudioVoiceService.stop();
+      if (_isPlayingVoice && mounted) setState(() => _isPlayingVoice = false);
+      _persistDraft();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draftSaveDebounce?.cancel();
+    _instructionsController.removeListener(_scheduleSaveDraft);
+    _referenceLinkController.removeListener(_scheduleSaveDraft);
+    _promoController.removeListener(_scheduleSaveDraft);
     _voiceTimer?.cancel();
     AudioVoiceService.cancelRecording();
     AudioVoiceService.stop();
@@ -461,7 +556,13 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   Widget build(BuildContext context) {
     final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
     final maxStep1Label = maxMins % 1 == 0 ? '${maxMins.toInt()}m' : '${maxMins.toStringAsFixed(1)}m';
-    return Scaffold(
+    return PopScope(
+      canPop: !_hasActiveOperation,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _showToast('Please wait for active upload or submission to complete.', isError: true);
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF6F2EA),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0D0D0D),
@@ -746,6 +847,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -1902,11 +2004,14 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   final TextEditingController _promoController = TextEditingController();
   int _discount = 0;
   String _promoMessage = '';
+  bool _isValidatingPromo = false;
 
   Future<void> _validatePromoCode() async {
+    if (_isValidatingPromo) return;
     final code = _promoController.text.trim();
     if (code.isEmpty) return;
 
+    setState(() => _isValidatingPromo = true);
     try {
       final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/promos/validate'),
@@ -1924,12 +2029,19 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
             _finalPrice = _isVideoUploaded ? _calculateAdminPrice(_videoDuration) : max(1, _minPrice - disc);
             _promoMessage = data['message'] ?? 'Promo Applied!';
           });
+          _scheduleSaveDraft();
           _showToast(_promoMessage);
         } else {
           _showToast(data['message'] ?? 'Invalid Promo', isError: true);
         }
+      } else {
+        if (mounted) _showToast('Could not validate promo code.', isError: true);
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) _showToast(AuthHttp.friendlyError(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _isValidatingPromo = false);
+    }
   }
   bool _isSubmittingOrder = false;
 
@@ -2236,20 +2348,21 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
   }
 
   Future<void> _handlePlaceOrder({bool fromTopUpRetry = false}) async {
+    if (_isSubmittingOrder && !fromTopUpRetry) return;
+    setState(() => _isSubmittingOrder = true);
+
     if (_walletLoaded && _walletBalance < _finalPrice && !fromTopUpRetry) {
       final shortfall = max(1, (_finalPrice - _walletBalance).ceil());
       final topped = await _showAddMoneyCheckoutModal(neededAmount: shortfall);
       if (topped && mounted && _walletBalance >= _finalPrice) {
         await _handlePlaceOrder(fromTopUpRetry: true);
+      } else if (mounted) {
+        setState(() => _isSubmittingOrder = false);
       }
       return;
     }
 
     final navigator = Navigator.of(context);
-    setState(() {
-      _isSubmittingOrder = true;
-    });
-
     _showToast('Holding ₹$_finalPrice in EditGo Escrow...', icon: Icons.shield_rounded);
 
     try {
@@ -2285,6 +2398,7 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
 
       if (response.statusCode == 200) {
         final orderData = jsonDecode(response.body);
+        await _clearSavedDraft();
         if (mounted) {
           setState(() {
             _walletBalance = max(0.0, _walletBalance - _finalPrice);

@@ -20,7 +20,7 @@ class OrderTimelineScreen extends StatefulWidget {
   State<OrderTimelineScreen> createState() => _OrderTimelineScreenState();
 }
 
-class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
+class _OrderTimelineScreenState extends State<OrderTimelineScreen> with WidgetsBindingObserver {
   static const _canvasBg = Color(0xFFF6F2EA);
   static const _cardBg = Colors.white;
   static const _innerBg = Color(0xFFEFE9DC);
@@ -51,6 +51,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _order = Map<String, dynamic>.from(widget.orderData);
     _syncRemainingSecondsFromOrder();
 
@@ -76,9 +77,27 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
       _wsSub = _wsService!.events.listen(_handleWsEvent);
       _wsService!.connect();
     }
+    _startPollTimer();
+  }
+
+  void _startPollTimer() {
+    _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
       if (mounted) _refreshOrderFromBackend(silent: true);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pollTimer?.cancel();
+      AudioVoiceService.stop();
+      if (mounted && _isPlayingVoiceBrief) setState(() => _isPlayingVoiceBrief = false);
+    } else if (state == AppLifecycleState.resumed) {
+      _wsService?.connect();
+      _startPollTimer();
+      _refreshOrderFromBackend(silent: true);
+    }
   }
 
   void _handleWsEvent(Map<String, dynamic> ev) {
@@ -188,6 +207,7 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _wsSub?.cancel();
     _wsService?.dispose();
     _countdownTimer?.cancel();
@@ -274,9 +294,23 @@ class _OrderTimelineScreenState extends State<OrderTimelineScreen> {
         }
       } else if (mounted && !silent) {
         setState(() => _isRefreshing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC2626),
+            content: Text('Could not refresh order (HTTP ${res.statusCode}). Tap Refresh to retry.'),
+          ),
+        );
       }
-    } catch (_) {
-      if (mounted && !silent) setState(() => _isRefreshing = false);
+    } catch (e) {
+      if (mounted && !silent) {
+        setState(() => _isRefreshing = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFFDC2626),
+            content: Text(AuthHttp.friendlyError(e)),
+          ),
+        );
+      }
     }
   }
 

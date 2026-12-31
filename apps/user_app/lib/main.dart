@@ -25,8 +25,44 @@ void main() {
   runApp(const EditGoApp());
 }
 
-class EditGoApp extends StatelessWidget {
+class EditGoApp extends StatefulWidget {
   const EditGoApp({super.key});
+
+  @override
+  State<EditGoApp> createState() => _EditGoAppState();
+}
+
+class _EditGoAppState extends State<EditGoApp> {
+  @override
+  void initState() {
+    super.initState();
+    AuthHttp.onUnauthorized = _handleSessionExpired;
+  }
+
+  Future<void> _handleSessionExpired() async {
+    const storage = FlutterSecureStorage();
+    try {
+      await storage.deleteAll();
+    } catch (_) {}
+    final nav = AppNavigation.navigatorKey.currentState;
+    if (nav == null) return;
+    nav.pushAndRemoveUntil(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/auth'),
+        builder: (_) => const AuthScreen(),
+      ),
+      (_) => false,
+    );
+    final ctx = AppNavigation.navigatorKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(
+          backgroundColor: Color(0xFF991B1B),
+          content: Text('Session expired. Please sign in again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +70,10 @@ class EditGoApp extends StatelessWidget {
       title: 'EditGo Studio',
       navigatorKey: AppNavigation.navigatorKey,
       navigatorObservers: [AppNavigation.routeObserver],
+      builder: (_, child) => _OfflineStatusOverlay(
+        isOffline: AuthHttp.isOffline,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFF6F2EA),
@@ -54,6 +94,61 @@ class EditGoApp extends StatelessWidget {
       ),
       home: const AuthCheckScreen(),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class _OfflineStatusOverlay extends StatelessWidget {
+  final Widget child;
+  final ValueNotifier<bool> isOffline;
+
+  const _OfflineStatusOverlay({required this.child, required this.isOffline});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: isOffline,
+      builder: (_, offline, c) {
+        if (!offline) return c!;
+        return Stack(
+          children: [
+            c!,
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF991B1B),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.wifi_off_rounded, color: Colors.white, size: 15),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'No internet connection • Waiting to reconnect',
+                            style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      child: child,
     );
   }
 }
@@ -145,7 +240,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _canvasBg = Color(0xFFF6F2EA);
   static const _cardBg = Colors.white;
   static const _innerBg = Color(0xFFEFE9DC);
@@ -227,10 +322,8 @@ class _HomePageState extends State<HomePage> {
 
   Timer? _livePollTimer;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadAllHomeData();
+  void _startLivePoll() {
+    _livePollTimer?.cancel();
     _livePollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) {
         _fetchServices();
@@ -241,7 +334,28 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadAllHomeData();
+    _startLivePoll();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _livePollTimer?.cancel();
+    } else if (state == AppLifecycleState.resumed) {
+      _startLivePoll();
+      _loadAllHomeData();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _livePollTimer?.cancel();
     super.dispose();
   }

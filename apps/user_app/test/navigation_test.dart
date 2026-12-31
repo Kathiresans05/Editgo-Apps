@@ -245,4 +245,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tab:0'), findsOneWidget);
   });
+
+  testWidgets('Keyboard dismiss takes priority before popping/exiting on Root Back', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: AppNavigation.navigatorKey,
+        theme: ThemeData(pageTransitionsTheme: AppNavigation.pageTransitionsTheme),
+        home: Builder(
+          builder: (ctx) => PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) AppNavigation.handleRootBack(ctx, appTitle: 'EditGo');
+            },
+            child: const Scaffold(
+              body: Column(
+                children: [
+                  TextField(key: Key('root-input')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Focus TextField -> opens text input focus
+    await tester.tap(find.byKey(const Key('root-input')));
+    await tester.pump();
+    final ctx = tester.element(find.byKey(const Key('root-input')));
+    expect(AppNavigation.hasKeyboardFocus(ctx), isTrue);
+
+    // First Back unfocuses keyboard instead of showing Exit dialog
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure you want to exit?'), findsNothing);
+    expect(AppNavigation.hasKeyboardFocus(ctx), isFalse);
+
+    // Second Back (now with keyboard dismissed) triggers Exit confirmation dialog
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure you want to exit?'), findsOneWidget);
+  });
 }

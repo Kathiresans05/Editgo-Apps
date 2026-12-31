@@ -146,8 +146,29 @@ class AppNavigation {
     );
   }
 
+  /// Returns true only when an EditableText or visible software keyboard holds focus.
+  static bool hasKeyboardFocus(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return true;
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null || focus is FocusScopeNode || !focus.hasFocus) return false;
+    final ctx = focus.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  /// Dismisses active software keyboard cleanly before performing back navigation.
+  static bool dismissKeyboardIfOpen(BuildContext context) {
+    if (hasKeyboardFocus(context)) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return true;
+    }
+    return false;
+  }
+
   /// Pops exactly one screen back cleanly.
   static Future<bool> popOne(BuildContext context, [Object? result]) {
+    dismissKeyboardIfOpen(context);
     if (result != null) {
       Navigator.of(context).pop(result);
       return Future<bool>.value(true);
@@ -155,12 +176,15 @@ class AppNavigation {
     return Navigator.of(context).maybePop();
   }
 
-  /// Unified back handler for root screens with nested tabs.
+  /// Unified back handler for root screens with keyboard priority & nested tabs.
   static Future<void> handleRootBack(
     BuildContext context, {
     bool Function()? tryPopNested,
     String appTitle = 'EditGo',
   }) async {
+    if (dismissKeyboardIfOpen(context)) {
+      return;
+    }
     final nav = Navigator.of(context);
     if (nav.canPop()) {
       await nav.maybePop();

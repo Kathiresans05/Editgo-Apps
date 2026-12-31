@@ -51,6 +51,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   late final RealtimeWsService _ws;
   StreamSubscription<Map<String, dynamic>>? _wsSub;
   String? _playingVoiceOrderNum;
+  final Set<String> _inFlightOrderActions = {};
   int _selectedNavTab = 0; // 0 = Home, 1 = Orders Hub, 2 = Live Room
   final TabHistoryController _tabHistory = TabHistoryController(homeTab: 0);
 
@@ -282,11 +283,17 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
     if (_isPickingMedia) return;
     // Keep editor ON DUTY when minimized or switching to CapCut/Premiere/WhatsApp.
     // Only mark offline if the Flutter engine actually detaches (swipe-kill).
-    if (state == AppLifecycleState.detached) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      AudioVoiceService.stop();
+      if (mounted && _playingVoiceOrderNum != null) {
+        setState(() => _playingVoiceOrderNum = null);
+      }
+    } else if (state == AppLifecycleState.detached) {
       if (_isOnDuty) {
         _goOfflineSilently();
       }
     } else if (state == AppLifecycleState.resumed) {
+      _ws.connect();
       if (_isOnDuty) {
         _sendHeartbeat();
       }
@@ -676,6 +683,8 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
   }
 
   Future<void> _acceptOrder(String orderNum) async {
+    if (_inFlightOrderActions.contains(orderNum)) return;
+    _inFlightOrderActions.add(orderNum);
     _countdownTimer?.cancel();
     setState(() => _incomingAlert = null);
 
@@ -694,7 +703,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             ),
           );
           await _fetchAllData();
-          if (mounted) setState(() => _selectedNavTab = 1);
+          if (mounted) _switchNavTab(1);
           _tabController.animateTo(0);
         } else {
           String err = 'Order #$orderNum request expired or was reassigned.';
@@ -711,10 +720,20 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           await _fetchAllData();
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(backgroundColor: Color(0xFFDC2626), content: Text('Network error while accepting order. Please retry.')),
+        );
+      }
+    } finally {
+      _inFlightOrderActions.remove(orderNum);
+    }
   }
 
   Future<void> _rejectOrder(String orderNum) async {
+    if (_inFlightOrderActions.contains(orderNum)) return;
+    _inFlightOrderActions.add(orderNum);
     _countdownTimer?.cancel();
     setState(() => _incomingAlert = null);
 
@@ -731,7 +750,9 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
         );
       }
       _fetchAllData();
-    } catch (_) {}
+    } catch (_) {} finally {
+      _inFlightOrderActions.remove(orderNum);
+    }
   }
 
   // 1. In-App Real Video Player & Downloader Modal

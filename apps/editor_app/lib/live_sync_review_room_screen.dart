@@ -28,7 +28,7 @@ class LiveSyncReviewRoomScreen extends StatefulWidget {
   State<LiveSyncReviewRoomScreen> createState() => _LiveSyncReviewRoomScreenState();
 }
 
-class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> with TickerProviderStateMixin {
+class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   // Sync Room state
   bool _isPlaying = false;
   int _currentSecond = 0;
@@ -144,12 +144,35 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     _wsSub = _ws.events.listen(_handleWsEvent);
     _ws.connect();
 
+    WidgetsBinding.instance.addObserver(this);
     _fetchRoomState();
     _fetchLiveChat();
+    _startSyncPollTimer();
+  }
+
+  void _startSyncPollTimer() {
+    _syncPollTimer?.cancel();
     _syncPollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
       _fetchRoomState();
       if (!_ws.isConnected.value) _fetchLiveChat();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _syncPollTimer?.cancel();
+      if (_isPlaying) {
+        setState(() => _isPlaying = false);
+        _videoController.syncPlayback(seconds: _currentSecond, isPlaying: false);
+      }
+      AudioVoiceService.stop();
+    } else if (state == AppLifecycleState.resumed) {
+      _ws.connect();
+      _startSyncPollTimer();
+      _fetchRoomState();
+      _fetchLiveChat();
+    }
   }
 
   void _onWsConnChanged() {
@@ -229,6 +252,7 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _videoController.stopAndDispose();
     _syncPollTimer?.cancel();
     _ws.isConnected.removeListener(_onWsConnChanged);

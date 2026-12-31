@@ -22,11 +22,12 @@ class OrderChatScreen extends StatefulWidget {
   State<OrderChatScreen> createState() => _OrderChatScreenState();
 }
 
-class _OrderChatScreenState extends State<OrderChatScreen> {
+class _OrderChatScreenState extends State<OrderChatScreen> with WidgetsBindingObserver {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   List<Map<String, dynamic>> _messages = [];
   bool _isLoading = true;
+  bool _isSending = false;
   bool _isRecordingVoice = false;
   bool _isUploadingVoice = false;
   bool _peerTyping = false;
@@ -44,15 +45,33 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _wsService = RealtimeWsService(orderNumber: widget.orderNumber, role: 'CUSTOMER');
     _wsSub = _wsService.events.listen(_handleWsEvent);
     _wsService.connect();
 
     _fetchMessages(scroll: true);
-    // Gentle fallback sync; WebSocket delivers new messages instantaneously
+    _startPollTimer();
+  }
+
+  void _startPollTimer() {
+    _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) _fetchMessages(scroll: false);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pollTimer?.cancel();
+      AudioVoiceService.stop();
+      if (mounted && _playingVoiceKey != null) setState(() => _playingVoiceKey = null);
+    } else if (state == AppLifecycleState.resumed) {
+      _wsService.connect();
+      _startPollTimer();
+      _fetchMessages(scroll: false);
+    }
   }
 
   void _handleWsEvent(Map<String, dynamic> ev) {
@@ -84,6 +103,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _wsSub?.cancel();
     _wsService.dispose();
     _pollTimer?.cancel();
@@ -152,13 +172,16 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   }
 
   Future<void> _sendMessage() async {
+    if (_isSending) return;
     final text = _msgController.text.trim();
     if (text.isEmpty) return;
 
     _msgController.clear();
+    _isSending = true;
 
+    final tempId = 'temp-${DateTime.now().millisecondsSinceEpoch}';
     final tempMsg = {
-      'id': 'temp-${DateTime.now().millisecondsSinceEpoch}',
+      'id': tempId,
       'orderNumber': widget.orderNumber,
       'senderType': 'CUSTOMER',
       'senderName': _senderName,
@@ -172,7 +195,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     _scrollToBottom();
 
     try {
-      await AuthHttp.post(
+      final res = await AuthHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/api/orders/${widget.orderNumber}/messages'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -181,7 +204,26 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           'messageText': text,
         }),
       );
-    } catch (_) {}
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        if (mounted) {
+          setState(() => _messages.removeWhere((m) => m['id'] == tempId));
+          _msgController.text = text;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(backgroundColor: Color(0xFFDC2626), content: Text('Failed to send message. Please retry.')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _messages.removeWhere((m) => m['id'] == tempId));
+        _msgController.text = text;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: const Color(0xFFDC2626), content: Text(AuthHttp.friendlyError(e))),
+        );
+      }
+    } finally {
+      _isSending = false;
+    }
   }
 
   Future<void> _toggleMicRecording() async {

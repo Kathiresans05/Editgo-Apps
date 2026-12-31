@@ -18,8 +18,43 @@ void main() {
   runApp(const EditGoPartnerApp());
 }
 
-class EditGoPartnerApp extends StatelessWidget {
+class EditGoPartnerApp extends StatefulWidget {
   const EditGoPartnerApp({super.key});
+
+  @override
+  State<EditGoPartnerApp> createState() => _EditGoPartnerAppState();
+}
+
+class _EditGoPartnerAppState extends State<EditGoPartnerApp> {
+  @override
+  void initState() {
+    super.initState();
+    AuthHttp.onUnauthorized = _handleSessionExpired;
+  }
+
+  Future<void> _handleSessionExpired() async {
+    try {
+      await EditorSessionStorage.clearAll();
+    } catch (_) {}
+    final nav = AppNavigation.navigatorKey.currentState;
+    if (nav == null) return;
+    nav.pushAndRemoveUntil(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/editor-auth'),
+        builder: (_) => const EditorAuthScreen(),
+      ),
+      (_) => false,
+    );
+    final ctx = AppNavigation.navigatorKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
+        const SnackBar(
+          backgroundColor: Color(0xFF991B1B),
+          content: Text('Session expired. Please sign in again.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +62,10 @@ class EditGoPartnerApp extends StatelessWidget {
       title: 'EditGo Partner',
       navigatorKey: AppNavigation.navigatorKey,
       navigatorObservers: [AppNavigation.routeObserver],
+      builder: (_, child) => _PartnerOfflineOverlay(
+        isOffline: AuthHttp.isOffline,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: ThemeData(
         brightness: Brightness.light,
         scaffoldBackgroundColor: const Color(0xFFEFE7DC),
@@ -46,6 +85,61 @@ class EditGoPartnerApp extends StatelessWidget {
       ),
       home: const EditorAuthGate(),
       debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class _PartnerOfflineOverlay extends StatelessWidget {
+  final Widget child;
+  final ValueNotifier<bool> isOffline;
+
+  const _PartnerOfflineOverlay({required this.child, required this.isOffline});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: isOffline,
+      builder: (_, offline, c) {
+        if (!offline) return c!;
+        return Stack(
+          children: [
+            c!,
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF991B1B),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.wifi_off_rounded, color: Colors.white, size: 15),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'No internet connection • Waiting to reconnect',
+                            style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      child: child,
     );
   }
 }

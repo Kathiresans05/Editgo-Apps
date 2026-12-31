@@ -389,16 +389,33 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final initials = cleanName.split(' ').where((e) => e.isNotEmpty).map((e) => e[0].toUpperCase()).take(2).join();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: const Color(0xFFF6F2EA),
       appBar: AppBar(
         automaticallyImplyLeading: !widget.embeddedInTab,
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: const Color(0xFF0D0D0D),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text('My Profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
+          ),
+        ),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('My Profile', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+            Text('CREATOR ACCOUNT & WALLET', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+          ],
+        ),
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            icon: const Icon(Icons.refresh_rounded, color: Color(0xFFF59E0B)),
             tooltip: 'Refresh',
             onPressed: _loadRealProfile,
           ),

@@ -20,12 +20,12 @@ class DraftReviewScreen extends StatefulWidget {
 }
 
 class _DraftReviewScreenState extends State<DraftReviewScreen> {
-  static const _canvasBg = Color(0xFFF8FAFC);
+  static const _canvasBg = Color(0xFFF6F2EA);
   static const _cardBg = Colors.white;
-  static const _innerBg = Color(0xFFF1F5F9);
-  static const _border = Color(0xFFE2E8F0);
-  static const _ink = Color(0xFF0F172A);
-  static const _muted = Color(0xFF64748B);
+  static const _innerBg = Color(0xFFEFE9DC);
+  static const _border = Color(0xFFE7E0D3);
+  static const _ink = Color(0xFF141414);
+  static const _muted = Color(0xFF646058);
   static const _accent = Color(0xFFE11D48);
 
   late Map<String, dynamic> _order;
@@ -593,16 +593,17 @@ class _DraftReviewScreenState extends State<DraftReviewScreen> {
     return Scaffold(
       backgroundColor: _canvasBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: const Color(0xFF0D0D0D),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
           ),
         ),
         leading: IconButton(

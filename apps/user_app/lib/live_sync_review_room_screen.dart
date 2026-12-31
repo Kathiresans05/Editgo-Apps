@@ -788,16 +788,17 @@ class _LiveSyncReviewRoomScreenState extends State<LiveSyncReviewRoomScreen> wit
     final category = widget.order['categoryName'] ?? 'Instagram Reel';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF6F2EA),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(64),
         child: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
           ),
           child: SafeArea(
             child: Padding(

@@ -33,7 +33,7 @@ class EditGoApp extends StatelessWidget {
       title: 'EditGo Studio',
       theme: ThemeData(
         brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
+        scaffoldBackgroundColor: const Color(0xFFF6F2EA),
         appBarTheme: const AppBarTheme(
           systemOverlayStyle: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
@@ -142,13 +142,14 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const _canvasBg = Color(0xFFF5F7FA);
+  static const _canvasBg = Color(0xFFF6F2EA);
   static const _cardBg = Colors.white;
-  static const _innerBg = Color(0xFFF1F5F9);
-  static const _border = Color(0xFFE2E8F0);
-  static const _ink = Color(0xFF0F172A);
-  static const _muted = Color(0xFF64748B);
+  static const _innerBg = Color(0xFFEFE9DC);
+  static const _border = Color(0xFFE7E0D3);
+  static const _ink = Color(0xFF141414);
+  static const _muted = Color(0xFF646058);
   static const _accent = Color(0xFFE11D48);
+  static const _gold = Color(0xFFF59E0B);
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -439,17 +440,18 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: _canvasBg,
       appBar: _navIndex == 0
           ? PreferredSize(
-        preferredSize: const Size.fromHeight(64),
+        preferredSize: const Size.fromHeight(68),
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: const Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                color: Colors.black.withValues(alpha: 0.28),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -462,23 +464,40 @@ class _HomePageState extends State<HomePage> {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(6),
+                    padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
+                      color: const Color(0xFF1A1A1A),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _gold.withValues(alpha: 0.45), width: 1.1),
                     ),
-                    child: const Icon(Icons.movie_creation_rounded, color: Colors.white, size: 20),
+                    child: const Icon(Icons.movie_creation_rounded, color: _gold, size: 19),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
-                    'EditGo',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      fontStyle: FontStyle.italic,
-                      letterSpacing: -0.3,
-                    ),
+                  const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EditGo',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.2,
+                          height: 1.1,
+                        ),
+                      ),
+                      SizedBox(height: 1),
+                      Text(
+                        'INSTANT VIDEO STUDIO',
+                        style: TextStyle(
+                          color: _gold,
+                          fontSize: 8.8,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                    ],
                   ),
                   const Spacer(),
                   GestureDetector(
@@ -486,12 +505,19 @@ class _HomePageState extends State<HomePage> {
                       _tabRefreshTick++;
                       _navIndex = 4;
                     }),
-                    child: CircleAvatar(
-                      radius: 17,
-                      backgroundColor: Colors.white,
-                      child: Text(
-                        initials,
-                        style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w900, fontSize: 13),
+                    child: Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _gold.withValues(alpha: 0.75), width: 1.4),
+                      ),
+                      child: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: const Color(0xFF1F1F1F),
+                        child: Text(
+                          initials,
+                          style: const TextStyle(color: _gold, fontWeight: FontWeight.w900, fontSize: 12.5),
+                        ),
                       ),
                     ),
                   ),
@@ -894,15 +920,15 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: Color(0xFF0F172A),
-          border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+          color: Color(0xFF0D0D0D),
+          border: Border(top: BorderSide(color: Color(0xFF262626))),
         ),
         child: BottomNavigationBar(
           currentIndex: _navIndex,
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: const Color(0xFF0D0D0D),
           elevation: 0,
-          selectedItemColor: const Color(0xFFF43F5E),
-          unselectedItemColor: const Color(0xFF94A3B8),
+          selectedItemColor: _gold,
+          unselectedItemColor: const Color(0xFF9CA3AF),
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
           selectedFontSize: 11,
@@ -2547,13 +2573,14 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
+              border: const Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                  color: Colors.black.withValues(alpha: 0.28),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -2587,8 +2614,8 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                               ),
                               SizedBox(height: 2),
                               Text(
-                                'Tap any style to launch Rapid Studio',
-                                style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w500),
+                                'TAP ANY STYLE TO LAUNCH RAPID STUDIO',
+                                style: TextStyle(fontSize: 9.5, color: Color(0xFFF59E0B), fontWeight: FontWeight.w800, letterSpacing: 0.6),
                               ),
                             ],
                           ),
@@ -2596,12 +2623,12 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: const Color(0xFFF59E0B),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
                             '${filtered.length} Styles',
-                            style: const TextStyle(color: Color(0xFF0F172A), fontSize: 11, fontWeight: FontWeight.w900),
+                            style: const TextStyle(color: Color(0xFF0D0D0D), fontSize: 11, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ],
@@ -2620,7 +2647,7 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
                         decoration: InputDecoration(
                           hintText: 'Search Reels, Posters, Vlogs, Thumbnails...',
                           hintStyle: const TextStyle(fontSize: 12.5, color: _HomePageState._muted),
-                          prefixIcon: const Icon(Icons.search_rounded, size: 19, color: Color(0xFF0F172A)),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 19, color: Color(0xFF141414)),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.clear_rounded, size: 17, color: _HomePageState._muted),
@@ -2694,13 +2721,13 @@ class _AllEditStylesPageState extends State<_AllEditStylesPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? _HomePageState._accent : _HomePageState._innerBg,
+          color: selected ? const Color(0xFF0D0D0D) : _HomePageState._innerBg,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : _HomePageState._ink,
+            color: selected ? _HomePageState._gold : _HomePageState._ink,
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
           ),

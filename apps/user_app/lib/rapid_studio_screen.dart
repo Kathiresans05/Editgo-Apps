@@ -461,9 +461,10 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
     final maxMins = (_maxDurationSeconds / 60).clamp(1, 120);
     final maxStep1Label = maxMins % 1 == 0 ? '${maxMins.toInt()}m' : '${maxMins.toStringAsFixed(1)}m';
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F5F9),
+      backgroundColor: const Color(0xFFF6F2EA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: const Color(0xFF0D0D0D),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -471,10 +472,11 @@ class _RapidStudioScreenState extends State<RapidStudioScreen> with TickerProvid
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
           ),
         ),
         title: Row(

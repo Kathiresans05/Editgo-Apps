@@ -270,18 +270,19 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF6F2EA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: const Color(0xFF0D0D0D),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
           ),
         ),
         leading: IconButton(
@@ -292,10 +293,10 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: const Color(0xFFE11D48),
+              backgroundColor: const Color(0xFFF59E0B),
               child: Text(
                 widget.editorName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF0D0D0D)),
               ),
             ),
             const SizedBox(width: 10),

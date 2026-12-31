@@ -258,7 +258,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FA),
+      backgroundColor: const Color(0xFFF6F2EA),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

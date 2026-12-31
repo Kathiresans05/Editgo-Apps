@@ -752,19 +752,20 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
         : '$readyCount Verified Editors Ready for ${widget.categoryName}';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FA),
+      backgroundColor: const Color(0xFFF6F2EA),
       body: Column(
         children: [
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
+              border: const Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                  color: Colors.black.withValues(alpha: 0.28),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -833,12 +834,13 @@ class _OnlineEditorsScreenState extends State<OnlineEditorsScreen> {
                         const SizedBox(width: 8),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
+                            color: const Color(0xFF1F1F1F),
                             borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
                           ),
                           child: IconButton(
                             tooltip: 'Sort & Filter',
-                            icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 20),
+                            icon: const Icon(Icons.tune_rounded, color: Color(0xFFF59E0B), size: 20),
                             onPressed: _openSortSheet,
                           ),
                         ),

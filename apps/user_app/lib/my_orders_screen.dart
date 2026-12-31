@@ -172,19 +172,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     final cancelled = _allOrders.where((o) => o['status'] == 'CANCELLED').toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: const Color(0xFFF6F2EA),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(124),
         child: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              colors: [Color(0xFF0D0D0D), Color(0xFF171717)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: const Border(bottom: BorderSide(color: Color(0xFF262626), width: 1)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.22),
+                color: Colors.black.withValues(alpha: 0.28),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -212,11 +213,12 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
+                          color: const Color(0xFF1F1F1F),
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
                         ),
                         child: IconButton(
-                          icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 20),
+                          icon: const Icon(Icons.refresh_rounded, color: Color(0xFFF59E0B), size: 20),
                           tooltip: 'Refresh Orders',
                           onPressed: () {
                             setState(() => _isLoading = true);
@@ -231,22 +233,20 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                   margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.14),
+                    color: const Color(0xFF1A1A1A),
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF2A2A2A)),
                   ),
                   child: TabBar(
                     controller: _tabController,
                     dividerColor: Colors.transparent,
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicator: BoxDecoration(
-                      color: Colors.white,
+                      color: const Color(0xFFF59E0B),
                       borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
-                      ],
                     ),
-                    labelColor: const Color(0xFF0F172A),
-                    unselectedLabelColor: Colors.white,
+                    labelColor: const Color(0xFF0D0D0D),
+                    unselectedLabelColor: const Color(0xFFD1D5DB),
                     labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
                     unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
                     tabs: [
